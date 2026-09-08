@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brazil 3D Experience - Joga Bonito</title>
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2.0">
+</head>
+<body>
+    <!-- Beautiful Loading Overlay -->
+    <div id="loader-overlay" class="loader-overlay">
+        <div class="loader-content">
+            <div class="loader-logo">
+                <img class="loader-cbf-logo" src="Brazilian_Football_Confederation_logo.svg.png" alt="CBF Logo">
+            </div>
+            <h2 class="loader-title">JOGA BONITO</h2>
+            <p class="loader-subtitle">Caricamento dell'esperienza 3D in corso...</p>
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div id="progress-text" class="progress-text">0%</div>
+            <div class="loader-tip">
+                <span class="tip-label">Curiosità:</span>
+                <span id="loader-tip-text" class="tip-text">Il Joga Bonito è una filosofia di gioco basata su gioia, creatività e improvvisazione.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="webgl-container"></div>
+
+    <!-- Background Watermark SVG (Monocolor & Semitransparent) -->
+    <div class="bg-watermark">
+        <svg viewBox="0 0 100 120" width="100%" height="100%">
+            <path fill="currentColor" d="M50,5 C50,5 90,15 90,45 C90,85 50,115 50,115 C50,115 10,85 10,45 C10,15 50,5 50,5 Z" class="shield-outline"/>
+            <path fill="none" stroke="currentColor" stroke-width="2" d="M50,15 L50,105 M15,45 L85,45" class="inner-cross"/>
+        </svg>
+    </div>
+
+    <!-- Header UI -->
+    <header class="main-header">
+        <div class="logo-container">
+            <img class="cbf-logo" src="Brazilian_Football_Confederation_logo.svg.png" alt="CBF Logo" style="height: 100px; width: auto; object-fit: contain;">
+        </div>
+    </header>
+
+    <!-- Content Overlays -->
+    <main class="content-overlay">
+        <!-- Interactive Left Info Panel -->
+        <div class="left-panel">
+            <!-- Ticker (Horizontal scrolling white text) -->
+            <div class="ticker-container">
+                <div class="ticker-wrapper" id="ticker-text-wrapper">
+                    <div class="ticker-text" id="ticker-primary">BRAZIL</div>
+                    <div class="ticker-text" id="ticker-secondary">BRAZIL</div>
+                </div>
+            </div>
+
+            <!-- Season Year (Vertical perpendicular movement) -->
+            <div class="year-container">
+                <div class="year-window">
+                    <div class="year-slider" id="year-slider">
+                        <div class="year-val green-text active">2002</div>
+                        <div class="year-val green-text">1958-70</div>
+                        <div class="year-val green-text">1998-06</div>
+                        <div class="year-val green-text">2010-26</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Semi-transparent Green Story Card -->
+            <div class="story-card" id="story-card">
+                <h2 class="story-title" id="story-title">JOGA BONITO</h2>
+                <h3 class="story-subtitle" id="story-subtitle">La Stagione d'Oro del 2002</h3>
+                <div class="story-divider"></div>
+                <p class="story-content" id="story-content">
+                    Nel 2002 la Seleção incanta il mondo con il Joga Bonito. Ronaldo Nazário, reduce da infortuni devastanti, guida il Brasile alla conquista del quinto titolo mondiale a Yokohama, segnando una doppietta leggendaria in finale contro la Germania. Una redenzione calcistica eterna.
+                </p>
+                <div class="card-glow"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Scroll Instruction Overlay (appears when zoomed, before scrolling) -->
+    <div id="zoom-scroll-indicator" class="scroll-instruction-overlay">
+        <span class="mouse-icon">
+            <span class="mouse-wheel"></span>
+        </span>
+        <span class="scroll-instruction">Scorri con la rotellina per ruotare e scoprire i dettagli</span>
+    </div>
+
+    <!-- Right Interactive Panel for Jersey Details (hidden by default) -->
+    <div id="jersey-details-panel" class="jersey-details-panel">
+        <div class="panel-close-btn" id="panel-close-btn">&times;</div>
+        <div class="panel-scroll-indicator">
+            <span class="mouse-icon">
+                <span class="mouse-wheel"></span>
+            </span>
+            <span class="scroll-instruction">Scorri con la rotellina per ruotare e scoprire i dettagli</span>
+        </div>
+        <div class="panel-content-wrapper">
+            <!-- Scrollable Info Area -->
+            <div class="panel-info-scroll">
+                <h4 class="panel-tag">Edizione Storica</h4>
+                <h2 class="panel-jersey-title" id="panel-jersey-title">MAGLIA BRASILE</h2>
+                <div class="panel-divider"></div>
+                
+                <div class="panel-section">
+                    <h3>Dettagli Prodotto</h3>
+                    <p id="panel-jersey-desc">Riproduzione ufficiale della maglia indossata dai campioni della Seleção. Tessuto altamente traspirante con dettagli ricamati ad alta precisione.</p>
+                </div>
+
+                <div class="panel-section" style="margin-bottom: 5px;">
+                    <h3>Migliori Giocate</h3>
+                    <ul class="best-plays-list" id="panel-best-plays">
+                        <!-- Dinamicamente popolato da JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sticky Bottom Purchase Card -->
+            <div class="panel-price-buy">
+                <div class="purchase-row-top">
+                    <div class="size-select-container">
+                        <span class="price-label">Seleziona Taglia</span>
+                        <div class="size-selector" id="panel-size-selector">
+                            <button class="size-btn" data-size="S">S</button>
+                            <button class="size-btn active" data-size="M">M</button>
+                            <button class="size-btn" data-size="L">L</button>
+                            <button class="size-btn" data-size="XL">XL</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="purchase-row-bottom">
+                    <div class="price-container">
+                        <span class="price-label">Prezzo</span>
+                        <span class="price-value" id="panel-price">€120,00</span>
+                    </div>
+                    <button class="buy-button" id="buy-button">
+                        <span>ACQUISTA ORA</span>
+                        <div class="buy-glow"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation Menu -->
+    <nav class="bottom-menu-container">
+        <div class="menu-items-wrapper">
+            <button class="menu-item active" data-slide="0" data-player="favelas">FAVELAS</button>
+            <button class="menu-item" data-slide="1" data-player="pele">PELÉ</button>
+            <button class="menu-item" data-slide="2" data-player="ronaldo">RONALDO</button>
+            <button class="menu-item" data-slide="3" data-player="neymar">NEYMAR</button>
+            <!-- Sliding active indicator line -->
+            <div class="menu-indicator" id="menu-indicator"></div>
+        </div>
+    </nav>
+
+    <!-- Quiz Modal Overlay -->
+    <div id="quiz-modal" class="quiz-modal">
+        <div class="quiz-content">
+            <div class="quiz-close-btn" id="quiz-close-btn">&times;</div>
+            <h2 class="quiz-title">SFIDA JOGA BONITO</h2>
+            <p class="quiz-intro">Rispondi correttamente alla domanda sulla Seleção per sbloccare uno sconto del 10% sul tuo acquisto!</p>
+            <div class="quiz-question-box">
+                <p id="quiz-question" class="quiz-question"></p>
+                <div id="quiz-options" class="quiz-options"></div>
+            </div>
+            <div id="quiz-result" class="quiz-result"></div>
+        </div>
+    </div>
+
+    <!-- Floating Cart Button -->
+    <div id="cart-floating-btn" class="cart-floating-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cart-icon">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span id="cart-badge" class="cart-badge">0</span>
+    </div>
+
+    <!-- Cart and Checkout Sidebar Panel -->
+    <div id="cart-checkout-panel" class="cart-checkout-panel">
+        <div class="cart-close-btn" id="cart-close-btn">&times;</div>
+        
+        <!-- Steps Header -->
+        <div class="checkout-steps">
+            <div class="step active" id="step-dot-1" data-step="1">
+                <span class="step-num">1</span>
+                <span class="step-label">Carrello</span>
+            </div>
+            <div class="step-line" id="step-line-1"></div>
+            <div class="step" id="step-dot-2" data-step="2">
+                <span class="step-num">2</span>
+                <span class="step-label">Spedizione</span>
+            </div>
+            <div class="step-line" id="step-line-2"></div>
+            <div class="step" id="step-dot-3" data-step="3">
+                <span class="step-num">3</span>
+                <span class="step-label">Pagamento</span>
+            </div>
+            <div class="step-line" id="step-line-3"></div>
+            <div class="step" id="step-dot-4" data-step="4">
+                <span class="step-num">4</span>
+                <span class="step-label">Conferma</span>
+            </div>
+        </div>
+
+        <div class="panel-divider" style="margin: 15px 0 20px 0;"></div>
+
+        <!-- Checkout Dynamic Content Area -->
+        <div class="checkout-content-scroll" id="checkout-content-scroll">
+            <!-- Step 1: Cart Items Review -->
+            <div id="checkout-step-1" class="step-view active">
+                <div class="cart-items-list" id="cart-items-list">
+                    <!-- Dinamicamente popolato da JS -->
+                </div>
+                <div class="cart-totals-box" id="cart-totals-box">
+                    <!-- Dinamicamente popolato da JS -->
+                </div>
+                <button class="checkout-next-btn" id="to-shipping-btn">
+                    <span>PROCEDI ALL'ACQUISTO</span>
+                    <div class="buy-glow"></div>
+                </button>
+            </div>
+
+            <!-- Step 2: Shipping Form -->
+            <div id="checkout-step-2" class="step-view">
+                <h3 class="step-title">Dati di Spedizione</h3>
+                <form id="shipping-form" class="checkout-form" onsubmit="return false;">
+                    <div class="form-group">
+                        <label for="shipping-name">Nome e Cognome</label>
+                        <input type="text" id="shipping-name" placeholder="Mario Rossi" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="shipping-email">Email</label>
+                            <input type="email" id="shipping-email" placeholder="mario@example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="shipping-phone">Telefono</label>
+                            <input type="tel" id="shipping-phone" placeholder="3331234567" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="shipping-address">Indirizzo e Numero Civico</label>
+                        <input type="text" id="shipping-address" placeholder="Via Roma 12" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group style-city">
+                            <label for="shipping-city">Città</label>
+                            <input type="text" id="shipping-city" placeholder="Milano" required>
+                        </div>
+                        <div class="form-group style-cap">
+                            <label for="shipping-cap">CAP</label>
+                            <input type="text" id="shipping-cap" pattern="[0-9]{5}" maxlength="5" placeholder="20121" required>
+                        </div>
+                        <div class="form-group style-prov">
+                            <label for="shipping-prov">Provincia</label>
+                            <input type="text" id="shipping-prov" maxlength="2" placeholder="MI" style="text-transform: uppercase;" required>
+                        </div>
+                    </div>
+                </form>
+                <div class="checkout-actions">
+                    <button class="checkout-back-btn" id="back-to-cart-btn">INDIETRO</button>
+                    <button class="checkout-next-btn" id="to-payment-btn">
+                        <span>PROCEDI AL PAGAMENTO</span>
+                        <div class="buy-glow"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Payment Details -->
+            <div id="checkout-step-3" class="step-view">
+                <h3 class="step-title">Dati di Pagamento</h3>
+                
+                <!-- Interactive 3D Credit Card Visual -->
+                <div class="credit-card-wrapper">
+                    <div class="credit-card" id="credit-card-visual">
+                        <div class="card-side card-front">
+                            <div class="card-chip"></div>
+                            <div class="card-logo" id="card-logo-visual">VISA</div>
+                            <div class="card-number-display" id="card-num-display">•••• •••• •••• ••••</div>
+                            <div class="card-info-row">
+                                <div class="card-holder-col">
+                                    <span class="card-lbl">Titolare</span>
+                                    <span class="card-val" id="card-holder-display">MARIO ROSSI</span>
+                                </div>
+                                <div class="card-expiry-col">
+                                    <span class="card-lbl">Scadenza</span>
+                                    <span class="card-val" id="card-expiry-display">MM/AA</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-side card-back">
+                            <div class="card-magnetic-bar"></div>
+                            <div class="card-signature-box">
+                                <span class="card-lbl" style="color: rgba(255, 255, 255, 0.7); margin-bottom: 2px;">CVV</span>
+                                <div class="card-cvv-display" id="card-cvv-display">•••</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="payment-form" class="checkout-form" onsubmit="return false;">
+                    <div class="form-group">
+                        <label for="payment-holder">Nome sulla Carta</label>
+                        <input type="text" id="payment-holder" placeholder="MARIO ROSSI" style="text-transform: uppercase;" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="payment-card-num">Numero Carta</label>
+                        <input type="text" id="payment-card-num" placeholder="4000 1234 5678 9010" maxlength="19" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="payment-expiry">Scadenza</label>
+                            <input type="text" id="payment-expiry" placeholder="MM/AA" maxlength="5" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="payment-cvv">CVV</label>
+                            <input type="text" id="payment-cvv" placeholder="123" maxlength="3" required>
+                        </div>
+                    </div>
+                </form>
+                
+                <div class="order-summary-box" id="payment-summary-box">
+                    <!-- Dinamicamente popolato da JS -->
+                </div>
+
+                <div class="checkout-actions">
+                    <button class="checkout-back-btn" id="back-to-shipping-btn">INDIETRO</button>
+                    <button class="checkout-next-btn" id="place-order-btn">
+                        <span>CONFERMA ORDINE</span>
+                        <div class="buy-glow"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Order Completed -->
+            <div id="checkout-step-4" class="step-view success-view">
+                <div class="success-icon-container">
+                    <svg class="success-checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                        <circle class="success-checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+                        <path class="success-checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                    </svg>
+                </div>
+                <h2 class="success-title">Ordine Confermato!</h2>
+                <p class="success-msg">Grazie per aver acquistato su Brazil 3D Experience. Riceverai presto una email con i dettagli.</p>
+                <div class="order-details-box" id="order-details-box">
+                    <!-- Dinamicamente popolato da JS -->
+                </div>
+                <button class="checkout-next-btn" id="close-success-btn">
+                    <span>CONTINUA LO SHOPPING</span>
+                    <div class="buy-glow"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- fflate (required dependency for FBXLoader) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+    <!-- DRACOLoader CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+    <!-- GLTFLoader CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- FBXLoader CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+    <!-- OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- GSAP CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Custom JS -->
+    <script src="main.js?v=3.4"></script>
+</body>
+</html>
