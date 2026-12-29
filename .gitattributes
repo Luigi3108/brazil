@@ -1,4 +1,5 @@
-*.glb filter=lfs diff=lfs merge=lfs -text
-*.exr filter=lfs diff=lfs merge=lfs -text
-Bricks079* filter=lfs diff=lfs merge=lfs -text
-modular_* filter=lfs diff=lfs merge=lfs -text
+* text=auto
+*.glb binary
+*.webp binary
+*.jpg binary
+*.png binary

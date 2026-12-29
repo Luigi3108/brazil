@@ -1,6 +1,11 @@
-# OS / Editor temporary files
+# File del sistema e degli editor
 .DS_Store
 Thumbs.db
 *.log
 .vscode/
 .idea/
+.claude/
+
+# Modello originale ad alta qualità: resta solo sul computer (sul sito va favela_web.glb)
+fAVELASMOOTH.glb
+*.zip

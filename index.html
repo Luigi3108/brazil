@@ -2,13 +2,21 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Brazil 3D Experience - Joga Bonito</title>
+    <meta name="description" content="Un viaggio 3D tra le favelas e le maglie storiche della Seleção: Pelé, Ronaldo, Neymar e il Joga Bonito.">
+    <meta name="theme-color" content="#009B3A">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="it_IT">
+    <meta property="og:title" content="Brazil 3D Experience - Joga Bonito">
+    <meta property="og:description" content="Esplora in 3D le favelas e le maglie storiche della Seleção.">
+    <link rel="icon" type="image/png" href="Brazilian_Football_Confederation_logo.svg.png">
+    <link rel="preload" as="image" href="Brazilian_Football_Confederation_logo.svg.png">
     <!-- Google Fonts for premium typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2.0">
+    <link rel="stylesheet" href="style.css?v=6.4">
 </head>
 <body>
     <!-- Beautiful Loading Overlay -->
@@ -17,8 +25,8 @@
             <div class="loader-logo">
                 <img class="loader-cbf-logo" src="Brazilian_Football_Confederation_logo.svg.png" alt="CBF Logo">
             </div>
-            <h2 class="loader-title">JOGA BONITO</h2>
-            <p class="loader-subtitle">Caricamento dell'esperienza 3D in corso...</p>
+            <h2 class="loader-title" aria-hidden="true">JOGA BONITO</h2>
+            <p class="loader-subtitle" role="status">Caricamento dell'esperienza 3D in corso...</p>
             <div class="progress-bar-container">
                 <div id="progress-bar" class="progress-bar"></div>
             </div>
@@ -31,10 +39,11 @@
     </div>
 
     <!-- 3D WebGL Canvas Container -->
-    <div id="webgl-container"></div>
+    <div id="webgl-container" role="img" aria-label="Scena 3D di una favela brasiliana con le maglie della Seleção"></div>
+    <h1 class="sr-only">Brazil 3D Experience - Joga Bonito</h1>
 
     <!-- Background Watermark SVG (Monocolor & Semitransparent) -->
-    <div class="bg-watermark">
+    <div class="bg-watermark" aria-hidden="true">
         <svg viewBox="0 0 100 120" width="100%" height="100%">
             <path fill="currentColor" d="M50,5 C50,5 90,15 90,45 C90,85 50,115 50,115 C50,115 10,85 10,45 C10,15 50,5 50,5 Z" class="shield-outline"/>
             <path fill="none" stroke="currentColor" stroke-width="2" d="M50,15 L50,105 M15,45 L85,45" class="inner-cross"/>
@@ -44,7 +53,7 @@
     <!-- Header UI -->
     <header class="main-header">
         <div class="logo-container">
-            <img class="cbf-logo" src="Brazilian_Football_Confederation_logo.svg.png" alt="CBF Logo" style="height: 100px; width: auto; object-fit: contain;">
+            <img class="cbf-logo" src="Brazilian_Football_Confederation_logo.svg.png" alt="CBF Logo">
         </div>
     </header>
 
@@ -56,12 +65,12 @@
             <div class="ticker-container">
                 <div class="ticker-wrapper" id="ticker-text-wrapper">
                     <div class="ticker-text" id="ticker-primary">BRAZIL</div>
-                    <div class="ticker-text" id="ticker-secondary">BRAZIL</div>
+                    <div class="ticker-text" id="ticker-secondary" aria-hidden="true">BRAZIL</div>
                 </div>
             </div>
 
             <!-- Season Year (Vertical perpendicular movement) -->
-            <div class="year-container">
+            <div class="year-container" aria-hidden="true">
                 <div class="year-window">
                     <div class="year-slider" id="year-slider">
                         <div class="year-val green-text active">2002</div>
@@ -80,6 +89,10 @@
                 <p class="story-content" id="story-content">
                     Nel 2002 la Seleção incanta il mondo con il Joga Bonito. Ronaldo Nazário, reduce da infortuni devastanti, guida il Brasile alla conquista del quinto titolo mondiale a Yokohama, segnando una doppietta leggendaria in finale contro la Germania. Una redenzione calcistica eterna.
                 </p>
+                <button type="button" class="story-cta" id="story-cta">
+                    <span id="story-cta-label">Scegli la tua maglia</span>
+                    <strong id="story-cta-price"></strong>
+                </button>
                 <div class="card-glow"></div>
             </div>
         </div>
@@ -90,17 +103,17 @@
         <span class="mouse-icon">
             <span class="mouse-wheel"></span>
         </span>
-        <span class="scroll-instruction">Scorri con la rotellina per ruotare e scoprire i dettagli</span>
+        <span class="scroll-instruction">SCORRI per ruotare e scoprire i dettagli</span>
     </div>
 
     <!-- Right Interactive Panel for Jersey Details (hidden by default) -->
-    <div id="jersey-details-panel" class="jersey-details-panel">
-        <div class="panel-close-btn" id="panel-close-btn">&times;</div>
+    <div id="jersey-details-panel" class="jersey-details-panel" role="dialog" aria-labelledby="panel-jersey-title">
+        <button type="button" class="panel-close-btn" id="panel-close-btn" aria-label="Chiudi dettagli maglia">&times;</button>
         <div class="panel-scroll-indicator">
             <span class="mouse-icon">
                 <span class="mouse-wheel"></span>
             </span>
-            <span class="scroll-instruction">Scorri con la rotellina per ruotare e scoprire i dettagli</span>
+            <span class="scroll-instruction">SCORRI per ruotare e scoprire i dettagli</span>
         </div>
         <div class="panel-content-wrapper">
             <!-- Scrollable Info Area -->
@@ -127,11 +140,11 @@
                 <div class="purchase-row-top">
                     <div class="size-select-container">
                         <span class="price-label">Seleziona Taglia</span>
-                        <div class="size-selector" id="panel-size-selector">
-                            <button class="size-btn" data-size="S">S</button>
-                            <button class="size-btn active" data-size="M">M</button>
-                            <button class="size-btn" data-size="L">L</button>
-                            <button class="size-btn" data-size="XL">XL</button>
+                        <div class="size-selector" id="panel-size-selector" role="group" aria-label="Taglia">
+                            <button type="button" class="size-btn" data-size="S">S</button>
+                            <button type="button" class="size-btn active" data-size="M">M</button>
+                            <button type="button" class="size-btn" data-size="L">L</button>
+                            <button type="button" class="size-btn" data-size="XL">XL</button>
                         </div>
                     </div>
                 </div>
@@ -140,7 +153,7 @@
                         <span class="price-label">Prezzo</span>
                         <span class="price-value" id="panel-price">€120,00</span>
                     </div>
-                    <button class="buy-button" id="buy-button">
+                    <button type="button" class="buy-button" id="buy-button">
                         <span>ACQUISTA ORA</span>
                         <div class="buy-glow"></div>
                     </button>
@@ -150,44 +163,44 @@
     </div>
 
     <!-- Bottom Navigation Menu -->
-    <nav class="bottom-menu-container">
+    <nav class="bottom-menu-container" aria-label="Sezioni">
         <div class="menu-items-wrapper">
-            <button class="menu-item active" data-slide="0" data-player="favelas">FAVELAS</button>
-            <button class="menu-item" data-slide="1" data-player="pele">PELÉ</button>
-            <button class="menu-item" data-slide="2" data-player="ronaldo">RONALDO</button>
-            <button class="menu-item" data-slide="3" data-player="neymar">NEYMAR</button>
+            <button type="button" class="menu-item active" data-slide="0" data-player="favelas">FAVELAS</button>
+            <button type="button" class="menu-item" data-slide="1" data-player="pele">PELÉ</button>
+            <button type="button" class="menu-item" data-slide="2" data-player="ronaldo">RONALDO</button>
+            <button type="button" class="menu-item" data-slide="3" data-player="neymar">NEYMAR</button>
             <!-- Sliding active indicator line -->
             <div class="menu-indicator" id="menu-indicator"></div>
         </div>
     </nav>
 
     <!-- Quiz Modal Overlay -->
-    <div id="quiz-modal" class="quiz-modal">
+    <div id="quiz-modal" class="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
         <div class="quiz-content">
-            <div class="quiz-close-btn" id="quiz-close-btn">&times;</div>
-            <h2 class="quiz-title">SFIDA JOGA BONITO</h2>
+            <button type="button" class="quiz-close-btn" id="quiz-close-btn" aria-label="Chiudi quiz">&times;</button>
+            <h2 class="quiz-title" id="quiz-title">SFIDA JOGA BONITO</h2>
             <p class="quiz-intro">Rispondi correttamente alla domanda sulla Seleção per sbloccare uno sconto del 10% sul tuo acquisto!</p>
             <div class="quiz-question-box">
                 <p id="quiz-question" class="quiz-question"></p>
                 <div id="quiz-options" class="quiz-options"></div>
             </div>
-            <div id="quiz-result" class="quiz-result"></div>
+            <div id="quiz-result" class="quiz-result" role="status"></div>
         </div>
     </div>
 
     <!-- Floating Cart Button -->
-    <div id="cart-floating-btn" class="cart-floating-btn">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cart-icon">
+    <button type="button" id="cart-floating-btn" class="cart-floating-btn" aria-label="Apri o chiudi il carrello">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cart-icon" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
             <circle cx="20" cy="21" r="1"></circle>
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
         </svg>
         <span id="cart-badge" class="cart-badge">0</span>
-    </div>
+    </button>
 
     <!-- Cart and Checkout Sidebar Panel -->
-    <div id="cart-checkout-panel" class="cart-checkout-panel">
-        <div class="cart-close-btn" id="cart-close-btn">&times;</div>
+    <div id="cart-checkout-panel" class="cart-checkout-panel" role="dialog" aria-label="Carrello e pagamento (demo)">
+        <button type="button" class="cart-close-btn" id="cart-close-btn" aria-label="Chiudi carrello">&times;</button>
         
         <!-- Steps Header -->
         <div class="checkout-steps">
@@ -224,7 +237,7 @@
                 <div class="cart-totals-box" id="cart-totals-box">
                     <!-- Dinamicamente popolato da JS -->
                 </div>
-                <button class="checkout-next-btn" id="to-shipping-btn">
+                <button type="button" class="checkout-next-btn" id="to-shipping-btn">
                     <span>PROCEDI ALL'ACQUISTO</span>
                     <div class="buy-glow"></div>
                 </button>
@@ -268,8 +281,8 @@
                     </div>
                 </form>
                 <div class="checkout-actions">
-                    <button class="checkout-back-btn" id="back-to-cart-btn">INDIETRO</button>
-                    <button class="checkout-next-btn" id="to-payment-btn">
+                    <button type="button" class="checkout-back-btn" id="back-to-cart-btn">INDIETRO</button>
+                    <button type="button" class="checkout-next-btn" id="to-payment-btn">
                         <span>PROCEDI AL PAGAMENTO</span>
                         <div class="buy-glow"></div>
                     </button>
@@ -279,6 +292,7 @@
             <!-- Step 3: Payment Details -->
             <div id="checkout-step-3" class="step-view">
                 <h3 class="step-title">Dati di Pagamento</h3>
+                <p class="demo-note" role="note">Demo: nessun pagamento reale, non inserire dati veri</p>
                 
                 <!-- Interactive 3D Credit Card Visual -->
                 <div class="credit-card-wrapper">
@@ -308,7 +322,7 @@
                     </div>
                 </div>
 
-                <form id="payment-form" class="checkout-form" onsubmit="return false;">
+                <form id="payment-form" class="checkout-form" autocomplete="off" onsubmit="return false;">
                     <div class="form-group">
                         <label for="payment-holder">Nome sulla Carta</label>
                         <input type="text" id="payment-holder" placeholder="MARIO ROSSI" style="text-transform: uppercase;" required>
@@ -334,8 +348,8 @@
                 </div>
 
                 <div class="checkout-actions">
-                    <button class="checkout-back-btn" id="back-to-shipping-btn">INDIETRO</button>
-                    <button class="checkout-next-btn" id="place-order-btn">
+                    <button type="button" class="checkout-back-btn" id="back-to-shipping-btn">INDIETRO</button>
+                    <button type="button" class="checkout-next-btn" id="place-order-btn">
                         <span>CONFERMA ORDINE</span>
                         <div class="buy-glow"></div>
                     </button>
@@ -350,12 +364,12 @@
                         <path class="success-checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
                     </svg>
                 </div>
-                <h2 class="success-title">Ordine Confermato!</h2>
-                <p class="success-msg">Grazie per aver acquistato su Brazil 3D Experience. Riceverai presto una email con i dettagli.</p>
+                <h2 class="success-title">Prova completata!</h2>
+                <p class="success-msg">Ordine di prova completato. Questa è una demo: nessun addebito e nessuna spedizione.</p>
                 <div class="order-details-box" id="order-details-box">
                     <!-- Dinamicamente popolato da JS -->
                 </div>
-                <button class="checkout-next-btn" id="close-success-btn">
+                <button type="button" class="checkout-next-btn" id="close-success-btn">
                     <span>CONTINUA LO SHOPPING</span>
                     <div class="buy-glow"></div>
                 </button>
@@ -366,19 +380,20 @@
     <!-- Scripts -->
     <!-- Three.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- fflate (required dependency for FBXLoader) -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
-    <!-- DRACOLoader CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
     <!-- GLTFLoader CDN -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <!-- FBXLoader CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
-    <!-- OrbitControls CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <!-- GSAP CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <!-- Custom JS -->
-    <script src="main.js?v=3.5"></script>
+    <script src="favela-interni.js?v=2.6"></script>
+    <script src="favela-materials.js?v=5.1"></script>
+    <script src="favela-scenery.js?v=4.0"></script>
+    <script src="favela-sky.js?v=1.0"></script>
+    <script src="favela-murales.js?v=1.1"></script>
+    <script src="favela-festa.js?v=4.1"></script>
+    <script src="favela-stanza.js?v=2.1"></script>
+    <script src="maglie.js?v=4.1"></script>
+    <script src="foglietto.js?v=1.1"></script>
+    <script src="main.js?v=8.3"></script>
 </body>
 </html>

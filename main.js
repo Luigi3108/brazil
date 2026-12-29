@@ -57,60 +57,56 @@ const SLIDES_DATA = [
     }
 ];
 
+// ==========================================
+// MAGLIE 3D: per sostituirle basta mettere il nuovo GLB (es. da Meshy) e modificare questa tabella
+// ==========================================
+// file: modello GLB | slide: scheda collegata (1 Pelé, 2 Ronaldo, 3 Neymar) | x, y, z: posizione in metri
+// rotY: rotazione in radianti (il fronte deve guardare verso la camera iniziale: lo zoom si allinea da solo)
+// height: altezza in metri (null = dimensione originale del file)
+const JERSEY_MODELS = [
+    { file: 'maglie/maglia_neymar.glb?v=8',  slide: 3, x: 5.05, y: 0.258, z: -2.32, rotY: -0.96, height: null }, // Neymar
+    { file: 'maglie/maglia_pele.glb?v=8',    slide: 1, x: 0.31, y: -0.866, z: -2.32, rotY: 0,  height: null }, // Pelé
+    { file: 'maglie/maglia_ronaldo.glb?v=8', slide: 2, x: 5.97, y: -0.346, z: 1.46,  rotY: -1.571, height: null }  // Ronaldo
+];
+
 // Global State
-let scene, camera, renderer, controls;
+let scene, camera, renderer;
 let favelaModel = null;
-let tshirtModel = null;
-let tshirtJerseyMesh = null;
 let hangingJerseys = [];
-let particlesSystem;
 let currentSlide = 0;
-let isWindActive = true;
-let jerseySourceImage, jersey3DSourceImage;
-let playerTextures = [];
-let player3DTextures = [];
-let isShowingBack = false;
-let tshirtRotationState = { y: 0 };
 let windStrengthUniform = { value: 1.0 };
 let timeUniform = { value: 0.0 };
-let opacityUniform = { value: 1.0 };
-let pitchCenter = new THREE.Vector3(0, 0, 0);
 let favelaRadius = 15.0;
 let cameraTarget = new THREE.Vector3(0, 0.05, 0);
+
+// Rig camera: GSAP, zoom e scroll scrivono solo su cameraBase e cameraTarget (posa "base").
+// La parallasse viene sommata alla camera vera in animate(), senza mai toccare la base.
+const cameraBase = new THREE.Vector3(-6.59, 0.1, 14.12);
+const cameraRig = { homeness: 1, parX: 0, parY: 0 }; // homeness: 1 = vista generale, 0 = zoom sulla maglia
+const viewShift = { x: 0, y: 0 };   // spostamento dell'inquadratura (frazione dello schermo)
+let zoomLayout = null;              // spazio libero accanto ai pannelli
+let cameraFlight = null;            // volo di camera in corso
+let liftedJersey = null;             // maglia portata in cielo
+const FLIGHT_VIA = new THREE.Vector3(-1, 0.5, 6); // i voli si curvano verso il centro del campo
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let isZoomed = false;
 let mouseX = 0, mouseY = 0;
 let scrollProgress = 0;
 let targetScrollProgress = 0;
 const scrollState = { value: 0 };
 let favelaMaterials = [];
-let hangingJerseysMaterials = [[], [], []];
-let ticketMesh = null;
-let ticketState = {
-    active: false,
-    vx: 0, vy: 0, vz: 0,
-    rotSpeedX: 0, rotSpeedY: 0, rotSpeedZ: 0,
-    spawnTimer: 8.0 // Initial spawn after 8 seconds
-};
+let favelaSky = null;
+let skyClouds = null;
+let festa = null;
 let isDiscountApplied = false;
 
-// Color constants
-const CBF_GREEN = "#009B3A";
-
-// Mapping from T-Shirt index (0: Tshirt 1, 1: Tshirt 2, 2: Tshirt 3) to Slide index (0: Favelas, 1: Pelé, 2: Ronaldo, 3: Neymar)
-// Tshirt 1 (index 0) -> Neymar (Slide 3)
-// Tshirt 2 (index 1) -> Pelé (Slide 1)
-// Tshirt 3 (index 2) -> Ronaldo (Slide 2)
-const TSHIRT_TO_SLIDE = {
-    0: 3, // Tshirt 1 is Neymar (Slide 3)
-    1: 1, // Tshirt 2 is Pelé (Slide 1)
-    2: 2  // Tshirt 3 is Ronaldo (Slide 2)
-};
-
-const SLIDE_TO_TSHIRT = {
-    3: 0, // Neymar (Slide 3) -> Tshirt 1 (index 0)
-    1: 1, // Pelé (Slide 1) -> Tshirt 2 (index 1)
-    2: 2  // Ronaldo (Slide 2) -> Tshirt 3 (index 2)
-};
+// Corrispondenza tra indice della maglia e indice della slide (ricavata da JERSEY_MODELS)
+const TSHIRT_TO_SLIDE = {};
+const SLIDE_TO_TSHIRT = {};
+JERSEY_MODELS.forEach((cfg, idx) => {
+    TSHIRT_TO_SLIDE[idx] = cfg.slide;
+    SLIDE_TO_TSHIRT[cfg.slide] = idx;
+});
 
 // Loader Tips for user education during long loading times
 const LOADER_TIPS = [
@@ -180,14 +176,53 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 // Setup 3D Scene
+// Risoluzione iniziale: piena sulle schede dedicate, più prudente su quelle integrate
+function getStartPixelRatio(isMobile) {
+    if (isMobile) return Math.min(window.devicePixelRatio, 1.3);
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    const integrated = /Intel|UHD|Iris|SwiftShader|Basic Render|Radeon\(TM\) Graphics/i.test(gpu) && !/Arc/i.test(gpu);
+    return Math.min(window.devicePixelRatio, integrated ? 1 : 1.75);
+}
+
+// Se i fotogrammi arrivano in ritardo abbassa la risoluzione a piccoli passi
+const quality = { last: 0, sum: 0, count: 0, slow: 0, warmup: 90, min: 0.7, max: 0, good: 0, retries: 2 };
+function adaptQuality(now) {
+    const dt = now - quality.last;
+    quality.last = now;
+    if (quality.warmup > 0) { quality.warmup--; return; }
+    if (dt <= 0 || dt > 150) return; // scheda riaperta o pausa isolata
+    quality.sum += dt;
+    if (++quality.count < 50) return;
+    const average = quality.sum / quality.count;
+    quality.sum = quality.count = 0;
+    quality.slow = average > 20.5 ? quality.slow + 1 : 0;
+    quality.good = average < 17.5 ? quality.good + 1 : 0;
+    const current = renderer.getPixelRatio();
+    if (!quality.max) quality.max = current;
+    // Due misure lente di fila: niente cambi per un rallentamento passeggero
+    if (quality.slow >= 2 && current > quality.min) {
+        renderer.setPixelRatio(Math.max(quality.min, current * 0.86));
+        quality.slow = 0;
+        quality.warmup = 20;
+    } else if (quality.good >= 10 && current < quality.max && quality.retries > 0) {
+        // Tutto fluido da un po': riprova un passo più nitido, al massimo due volte
+        renderer.setPixelRatio(Math.min(quality.max, current / 0.86));
+        quality.retries--;
+        quality.good = 0;
+        quality.warmup = 20;
+    }
+}
+
 function init3D() {
     const container = document.getElementById('webgl-container');
 
     // Scene
     scene = new THREE.Scene();
     // Bright sunny day background color and soft atmospheric haze
-    scene.background = new THREE.Color(0xd0e2ff);
-    scene.fog = new THREE.Fog(0xd0e2ff, 100, 800);
+    scene.background = new THREE.Color(FAVELA_HORIZON);
+    scene.fog = new THREE.Fog(FAVELA_HORIZON, 26, 150);
 
     // Detect mobile device to apply high-performance compromises dynamically
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -204,16 +239,24 @@ function init3D() {
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
 
-    // Set pixel ratio: 1.3 for mobile (saves huge GPU load, yet looks sharp on high-DPI screens), 1.75 for desktop
-    renderer.setPixelRatio(isMobile ? Math.min(window.devicePixelRatio, 1.3) : Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(getStartPixelRatio(isMobile));
 
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    // Resa cinematografica con colori più accesi (l'ACES da solo li spegne)
+    THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+        'vec3 CustomToneMapping( vec3 color ) { return color; }',
+        `vec3 CustomToneMapping( vec3 color ) {
+            vec3 c = ACESFilmicToneMapping( color );
+            return clamp( mix( vec3( dot( c, vec3( 0.299, 0.587, 0.114 ) ) ), c, 1.15 ), 0.0, 1.0 );
+        }`);
+    renderer.toneMapping = THREE.CustomToneMapping;
+    renderer.toneMappingExposure = 1.15;
 
     // Optimize shadow mapping: disabled shadows completely on weak mobile devices, or use cheap shadow mapping
     renderer.shadowMap.enabled = !isMobile;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap; // PCFSoft shadow map gives beautiful soft shadows
-    renderer.setClearColor(0xd0e2ff, 1.0);
+    renderer.shadowMap.type = THREE.PCFShadowMap; // bordi morbidi, più leggero di PCFSoft
+    // Scenario statico: le ombre si ricalcolano solo su richiesta (vedi animate)
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setClearColor(FAVELA_HORIZON, 1.0);
     container.appendChild(renderer.domElement);
 
     // Window Resize
@@ -224,32 +267,22 @@ function init3D() {
 function loadAssets() {
     return new Promise((resolve) => {
         let loadedCount = 0;
-        const totalToLoad = 5;
+        const totalToLoad = 3;
 
         function onAssetLoaded() {
             loadedCount++;
             if (loadedCount === totalToLoad) {
-                generatePlayerTextures();
                 resolve();
             }
         }
 
-        const manager = new THREE.LoadingManager();
-        manager.setURLModifier((url) => {
-            if (url.toLowerCase().includes('.exr')) {
-                return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-            }
-            return url;
-        });
-        const gltfLoader = new THREE.GLTFLoader(manager);
+        // 0. Texture leggere della favela (vedi favela-materials.js)
+        loadFavelaTextures().then(onAssetLoaded);
 
-        // Configure Draco loader to handle compressed GLB files
-        const dracoLoader = new THREE.DRACOLoader();
-        dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.3/');
-        gltfLoader.setDRACOLoader(dracoLoader);
+        const gltfLoader = new THREE.GLTFLoader();
 
-        // 1. Load the optimized web-ready 3D Favela GLB Model (original fAVELASMOOTH.glb kept intact)
-        gltfLoader.load('favela_web.glb', (gltf) => {
+        // 1. Modello della favela
+        gltfLoader.load('favela_web.glb?v=2', (gltf) => {
             favelaModel = gltf.scene;
             updateLoadingProgress(100);
             onAssetLoaded();
@@ -258,8 +291,8 @@ function loadAssets() {
             if (xhr.total) {
                 percent = Math.round((xhr.loaded / xhr.total) * 100);
             } else {
-                // Fallback estimate based on ~8.2MB optimized GLB size
-                percent = Math.min(Math.round((xhr.loaded / 8598892) * 100), 99);
+                // Fallback estimate based on GLB size (2.4 MB)
+                percent = Math.min(Math.round((xhr.loaded / 2443036) * 100), 99);
             }
             updateLoadingProgress(percent);
         }, (error) => {
@@ -267,38 +300,26 @@ function loadAssets() {
             onAssetLoaded();
         });
 
-        // 2. Load the cropped jersey source image
-        jerseySourceImage = new Image();
-        jerseySourceImage.onload = onAssetLoaded;
-        jerseySourceImage.onerror = () => {
-            console.error('Error loading cropped jersey image');
-            onAssetLoaded();
-        };
-        jerseySourceImage.src = 'Senza titolo-1.png';
-
-        // 3. Load the 3D T-shirt GLB Model (Skipped since it is unused/hidden in the scene)
-        onAssetLoaded();
-
-        // 4. Load the 3D Brazil Yellow Jersey Texture Image (pre-generated with logo)
-        jersey3DSourceImage = new Image();
-        jersey3DSourceImage.src = 'brazil_jersey_yellow_logo.png';
-        jersey3DSourceImage.onload = onAssetLoaded;
-        jersey3DSourceImage.onerror = () => {
-            console.error('Error loading 3D jersey image');
-            onAssetLoaded();
-        };
-
-        // 5. Load the 3 hanging T-Shirt GLB models
+        // 2. Carica i modelli GLB delle maglie appese (vedi JERSEY_MODELS)
         let jerseysLoaded = 0;
-        const loadHangingJersey = (filename, index) => {
-            gltfLoader.load(filename, (gltf) => {
+        const onJerseyDone = () => {
+            jerseysLoaded++;
+            if (jerseysLoaded === JERSEY_MODELS.length) {
+                onAssetLoaded();
+            }
+        };
+        const loadHangingJersey = (cfg, index) => {
+            gltfLoader.load(cfg.file, (gltf) => {
                 const model = gltf.scene;
+                prepareWornShape(model);
 
                 // Calculate bounding box and center of the loaded model safely
                 model.updateMatrixWorld(true);
                 const box = new THREE.Box3().setFromObject(model);
                 const center = new THREE.Vector3();
                 box.getCenter(center);
+                const size = new THREE.Vector3();
+                box.getSize(size);
 
                 // Shift all children to visually center the model at [0,0,0], preventing NaN errors
                 if (isFinite(center.x) && isFinite(center.y) && isFinite(center.z)) {
@@ -311,193 +332,28 @@ function loadAssets() {
                     if (child.isMesh) {
                         child.castShadow = true;
                         child.receiveShadow = true;
-                        if (child.material) {
-                            child.material.side = THREE.DoubleSide;
-                            child.material.shadowSide = THREE.DoubleSide;
-                        }
+                        const mats = Array.isArray(child.material) ? child.material : [child.material];
+                        mats.forEach((m) => {
+                            if (!m) return;
+                            m.side = THREE.DoubleSide;
+                            m.shadowSide = THREE.DoubleSide;
+                        });
                     }
                 });
 
-                // Set scale (adjust to look natural near windows)
-                model.scale.set(1.0, 1.0, 1.0);
+                // Scala uniforme solo se è indicata un'altezza in metri
+                const scale = (cfg.height && size.y > 0) ? cfg.height / size.y : 1.0;
+                model.scale.setScalar(scale);
 
                 hangingJerseys[index] = model;
-                jerseysLoaded++;
-                if (jerseysLoaded === 3) {
-                    onAssetLoaded();
-                }
+                onJerseyDone();
             }, (xhr) => {}, (error) => {
-                console.error(`Error loading hanging jersey ${filename}:`, error);
-                jerseysLoaded++;
-                if (jerseysLoaded === 3) {
-                    onAssetLoaded();
-                }
+                console.error(`Error loading hanging jersey ${cfg.file}:`, error);
+                onJerseyDone();
             });
         };
 
-        loadHangingJersey('Tshirt1.glb', 0);
-        loadHangingJersey('Tshirt2.glb', 1);
-        loadHangingJersey('Tshirt3.glb', 2);
-    });
-}
-
-// Extract Jersey from original image and paint player numbers dynamically
-function generatePlayerTextures() {
-    // 1. Create a temporary canvas to mask out the white background in Senza titolo-1.png
-    if (!jerseySourceImage || !jerseySourceImage.naturalWidth) {
-        console.warn('Skipping jersey texture generation: source image not loaded');
-        return;
-    }
-    const tempCanvas = document.createElement('canvas');
-    const tempCtx = tempCanvas.getContext('2d');
-    tempCanvas.width = jerseySourceImage.width;
-    tempCanvas.height = jerseySourceImage.height;
-    tempCtx.drawImage(jerseySourceImage, 0, 0);
-
-    const imgData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
-    const data = imgData.data;
-
-    let minX = tempCanvas.width, maxX = 0;
-    let minY = tempCanvas.height, maxY = 0;
-
-    const minScanX = Math.floor(tempCanvas.width * 0.15);
-    const maxScanX = Math.floor(tempCanvas.width * 0.85);
-    const minScanY = Math.floor(tempCanvas.height * 0.15);
-    const maxScanY = Math.floor(tempCanvas.height * 0.85);
-
-    for (let y = 0; y < tempCanvas.height; y++) {
-        for (let x = 0; x < tempCanvas.width; x++) {
-            const idx = (y * tempCanvas.width + x) * 4;
-            const r = data[idx];
-            const g = data[idx+1];
-            const b = data[idx+2];
-
-            const saturationDiff = Math.max(r, g, b) - Math.min(r, g, b);
-
-            if (saturationDiff < 75 || (r > 215 && g > 215 && b > 215)) {
-                data[idx+3] = 0; // Alpha = 0 (Transparent)
-            } else {
-                if (x >= minScanX && x <= maxScanX && y >= minScanY && y <= maxScanY) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-    }
-    tempCtx.putImageData(imgData, 0, 0);
-
-    if (minX >= maxX || minY >= maxY || (maxX - minX) > tempCanvas.width * 0.75) {
-        minX = 1100;
-        maxX = 2400;
-        minY = 650;
-        maxY = 1950;
-    }
-
-    const padding = 20;
-    minX = Math.max(0, minX - padding);
-    minY = Math.max(0, minY - padding);
-    maxX = Math.min(tempCanvas.width, maxX + padding);
-    maxY = Math.min(tempCanvas.height, maxY + padding);
-
-    const cropW = maxX - minX;
-    const cropH = maxY - minY;
-
-    SLIDES_DATA.forEach((slide, idx) => {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = 1024;
-        canvas.height = 1024;
-
-        const size = Math.max(cropW, cropH);
-        const scale = 780 / size;
-
-        const destW = cropW * scale;
-        const destH = cropH * scale;
-        const destX = (1024 - destW) / 2;
-        const destY = (1024 - destH) / 2 + 50;
-
-        ctx.drawImage(tempCanvas, minX, minY, cropW, cropH, destX, destY, destW, destH);
-
-        const numCenterX = 512;
-        const numCenterY = 574;
-        const radius = 62;
-
-        if (slide.number === "9") {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(numCenterX, numCenterY, radius + 2, 0, Math.PI * 2);
-            ctx.fillStyle = "#FED100";
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.arc(numCenterX, numCenterY, radius - 5, 0, Math.PI * 2);
-            ctx.strokeStyle = CBF_GREEN;
-            ctx.lineWidth = 8;
-            ctx.stroke();
-
-            ctx.fillStyle = CBF_GREEN;
-            ctx.font = "900 80px 'Outfit', sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText("9", numCenterX, numCenterY + 4);
-            ctx.restore();
-        } else if (idx === 3) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(numCenterX, numCenterY, radius + 15, 0, Math.PI * 2);
-            ctx.fillStyle = "#FED100";
-            ctx.fill();
-
-            ctx.fillStyle = CBF_GREEN;
-            ctx.font = "900 95px 'Outfit', sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText("10", numCenterX, numCenterY);
-
-            ctx.beginPath();
-            ctx.moveTo(350, 440);
-            ctx.lineTo(440, 480);
-            ctx.moveTo(674, 440);
-            ctx.lineTo(584, 480);
-            ctx.strokeStyle = "rgba(0, 155, 58, 0.4)";
-            ctx.lineWidth = 5;
-            ctx.stroke();
-
-            ctx.restore();
-        }
-
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.anisotropy = 4;
-        tex.minFilter = THREE.LinearFilter;
-        playerTextures.push(tex);
-
-        const canvas3d = document.createElement('canvas');
-        const ctx3d = canvas3d.getContext('2d');
-        canvas3d.width = 1024;
-        canvas3d.height = 1024;
-
-        if (jersey3DSourceImage) {
-            ctx3d.drawImage(jersey3DSourceImage, 0, 0);
-        }
-
-        ctx3d.save();
-        ctx3d.fillStyle = CBF_GREEN;
-        ctx3d.textAlign = 'center';
-
-        ctx3d.font = "900 32px 'Outfit', sans-serif";
-        ctx3d.fillText(slide.name, 460, 775);
-
-        ctx3d.font = "900 110px 'Outfit', sans-serif";
-        ctx3d.fillText(slide.number, 460, 890);
-        ctx3d.restore();
-
-        const tex3d = new THREE.CanvasTexture(canvas3d);
-        tex3d.flipY = false;
-        tex3d.anisotropy = 4;
-        tex3d.minFilter = THREE.LinearFilter;
-        player3DTextures.push(tex3d);
+        JERSEY_MODELS.forEach(loadHangingJersey);
     });
 }
 
@@ -685,7 +541,6 @@ function setupSceneObjects() {
             console.log("Using hardcoded pitch center fallback:", computedCenter);
         }
 
-        pitchCenter.copy(computedCenter);
 
         // Center the favelaModel at the origin
         const box = new THREE.Box3().setFromObject(favelaModel);
@@ -702,8 +557,6 @@ function setupSceneObjects() {
         favelaModel.position.set(0, 0, 0);
         favelaModel.updateMatrixWorld(true);
 
-        // Subtract the offset from pitchCenter as well since the children shifted in world space by center
-        pitchCenter.sub(center);
 
         // Compute the bounding sphere to dynamically position the camera to see the whole model
         const scaledBox = new THREE.Box3().setFromObject(favelaModel);
@@ -711,6 +564,17 @@ function setupSceneObjects() {
         scaledBox.getBoundingSphere(sphere);
         const radius = sphere.radius;
         favelaRadius = radius;
+
+        favelaMaterials = applyFavelaMaterials(favelaModel, isMobile);
+
+        // Strada, collina e cielo (vedi favela-scenery.js)
+        const scenery = addFavelaScenery(scene, favelaModel);
+        favelaSky = scenery.sky;
+        skyClouds = scenery.clouds;
+        festa = addFesta(scene, favelaModel, isMobile);
+        addSecretWindow(favelaModel);
+        addDoor(favelaModel);
+        favelaMaterials.push(...scenery.materials);
 
         console.log("Visual centered favela model radius:", radius);
 
@@ -722,145 +586,115 @@ function setupSceneObjects() {
         camera.lookAt(0, 0.05, 0);
     }
 
-    if (tshirtModel) {
-        const texLoader = new THREE.TextureLoader();
-        const normalMap = texLoader.load('extracted_Image_1.png');
-        normalMap.flipY = false;
+    cameraBase.copy(getHomePosition());
 
-        tshirtModel.traverse((child) => {
-            if (child.isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-
-                if (child.material && child.material.name === "Tshirt_manches_longues") {
-                    const premiumMat = new THREE.MeshStandardMaterial({
-                        map: player3DTextures[0],
-                        normalMap: normalMap,
-                        normalScale: new THREE.Vector2(0.9, 0.9),
-                        roughness: 0.85,
-                        metalness: 0.05,
-                        transparent: true,
-                        opacity: 1.0,
-                        side: THREE.DoubleSide
-                    });
-                    child.material = premiumMat;
-                    tshirtJerseyMesh = child;
-                }
-            }
-        });
-
-        tshirtModel.position.set(0, 0, 0);
-        tshirtModel.visible = false;
-        scene.add(tshirtModel);
-    }
-
-    // 1. Create Flying Wind Ticket
-    const ticketCanvas = document.createElement('canvas');
-    ticketCanvas.width = 256;
-    ticketCanvas.height = 128;
-    const ticketCtx = ticketCanvas.getContext('2d');
-
-    ticketCtx.fillStyle = '#009B3A';
-    ticketCtx.fillRect(0, 0, 256, 128);
-    ticketCtx.strokeStyle = '#FFDF00';
-    ticketCtx.lineWidth = 8;
-    ticketCtx.strokeRect(4, 4, 248, 120);
-
-    // Notch cutouts
-    ticketCtx.globalCompositeOperation = 'destination-out';
-    ticketCtx.beginPath();
-    ticketCtx.arc(0, 64, 20, 0, Math.PI * 2);
-    ticketCtx.arc(256, 64, 20, 0, Math.PI * 2);
-    ticketCtx.fill();
-    ticketCtx.globalCompositeOperation = 'source-over';
-
-    // Dashed divider
-    ticketCtx.strokeStyle = 'rgba(255, 223, 0, 0.4)';
-    ticketCtx.lineWidth = 2;
-    ticketCtx.setLineDash([5, 5]);
-    ticketCtx.beginPath();
-    ticketCtx.moveTo(60, 8);
-    ticketCtx.lineTo(60, 120);
-    ticketCtx.stroke();
-    ticketCtx.setLineDash([]);
-
-    // Ticket text details
-    ticketCtx.fillStyle = '#FFDF00';
-    ticketCtx.font = 'bold 20px "Outfit", sans-serif';
-    ticketCtx.fillText('JOGA QUIZ', 75, 45);
-
-    ticketCtx.fillStyle = '#FFFFFF';
-    ticketCtx.font = '500 11px "Plus Jakarta Sans", sans-serif';
-    ticketCtx.fillText('CLICCA PER -10%', 75, 75);
-
-    ticketCtx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-    ticketCtx.font = 'bold 12px monospace';
-    ticketCtx.fillText('10%', 12, 60);
-    ticketCtx.fillText('OFF', 12, 75);
-
-    ticketCtx.fillStyle = 'rgba(255, 223, 0, 0.8)';
-    ticketCtx.font = '8px monospace';
-    ticketCtx.fillText('CODE: JOGA10', 75, 105);
-
-    const ticketTex = new THREE.CanvasTexture(ticketCanvas);
-    const ticketMat = new THREE.MeshBasicMaterial({
-        map: ticketTex,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.95
-    });
-
-    ticketMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), ticketMat);
-    ticketMesh.position.set(0, -999, 0);
-    ticketMesh.visible = false;
-    scene.add(ticketMesh);
-
+    createPaper(scene);
     positionHangingJerseys();
 }
 
 function positionHangingJerseys() {
-    // New exact positions requested by the user
-    const positions = [
-        { x: 5, y: 0.3, z: -2.65, rotY: 0.6 }, // T-Shirt 1
-        { x: 0.3, y: -0.9, z: -2.5, rotY: 0.1 },     // T-Shirt 2 
-        { x: 6, y: -0.4, z: 1.9, rotY: -0.6 }    // T-Shirt 3
-    ];
-
-    positions.forEach((pos, idx) => {
+    JERSEY_MODELS.forEach((cfg, idx) => {
         const model = hangingJerseys[idx];
-        if (model) {
-            model.position.set(pos.x, pos.y, pos.z);
-            model.rotation.y = pos.rotY;
-            model.userData = {
-                baseY: pos.y,
-                baseRotY: pos.rotY,
-                phase: Math.random() * Math.PI * 2
-            };
+        if (!model) return;
 
-            // Dynamically apply the custom player texture mapping
-            const targetSlide = TSHIRT_TO_SLIDE[idx];
-            model.traverse((child) => {
-                if (child.isMesh && child.material) {
-                    if (child.material.name === "Tshirt_manches_longues" || child.material.name.includes("Tshirt")) {
-                        child.material.map = player3DTextures[targetSlide];
-                        child.material.needsUpdate = true;
+        model.position.set(cfg.x, cfg.y, cfg.z);
+        model.rotation.set(0, cfg.rotY, 0);
+        model.userData = {
+            baseY: cfg.y,
+            baseRotY: cfg.rotY
+        };
+        Object.assign(model.userData, computeJerseyFrame(model));
+
+        model.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const mats = Array.isArray(child.material) ? child.material : [child.material];
+                mats.forEach(m => {
+                    // Un filo di luce propria: il giallo resta acceso anche in ombra
+                    if (m.map && m.emissive) {
+                        m.emissive.setScalar(0.16);
+                        m.emissiveMap = m.map;
+                        m.needsUpdate = true;
                     }
-                    const mats = Array.isArray(child.material) ? child.material : [child.material];
-                    mats.forEach(m => {
-                        if (!hangingJerseysMaterials[idx].includes(m)) {
-                            hangingJerseysMaterials[idx].push(m);
-                        }
-                    });
-                }
-            });
+                });
+            }
+        });
 
-            scene.add(model);
+        model.userData.cloth = createJerseyCloth(model, idx + 1);
+        scene.add(model.userData.cloth.pegs);
+
+        scene.add(model);
+    });
+}
+
+// Misura la maglia a riposo: normale frontale (asse più sottile in pianta, rivolto verso
+// la camera iniziale), centro e dimensioni viste di fronte.
+function computeJerseyFrame(model) {
+    model.updateMatrixWorld(true);
+    const meshes = [];
+    let total = 0;
+    model.traverse((child) => {
+        if (child.isMesh && child.geometry && child.geometry.attributes.position) {
+            meshes.push(child);
+            total += child.geometry.attributes.position.count;
         }
     });
+
+    const v = new THREE.Vector3();
+    const forEachVertex = (step, fn) => {
+        meshes.forEach((mesh) => {
+            const attr = mesh.geometry.attributes.position;
+            for (let i = 0; i < attr.count; i += step) {
+                v.fromBufferAttribute(attr, i).applyMatrix4(mesh.matrixWorld);
+                fn(v);
+            }
+        });
+    };
+
+    // Covarianza nel piano xz su un campione di vertici
+    let n = 0, sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0;
+    forEachVertex(Math.max(1, Math.floor(total / 6000)), (p) => {
+        n++;
+        sx += p.x; sz += p.z;
+        sxx += p.x * p.x; szz += p.z * p.z; sxz += p.x * p.z;
+    });
+    if (!n) {
+        return {
+            normal: new THREE.Vector3(Math.sin(model.rotation.y), 0, Math.cos(model.rotation.y)),
+            center: model.position.clone(),
+            width: 0.65, height: 0.85, depth: 0.1
+        };
+    }
+    const cxx = sxx / n - (sx / n) * (sx / n);
+    const czz = szz / n - (sz / n) * (sz / n);
+    const cxz = sxz / n - (sx / n) * (sz / n);
+    const majorAngle = 0.5 * Math.atan2(2 * cxz, cxx - czz);
+    const normal = new THREE.Vector3(-Math.sin(majorAngle), 0, Math.cos(majorAngle));
+    const toHome = getHomePosition().sub(model.position);
+    if (normal.x * toHome.x + normal.z * toHome.z < 0) normal.negate();
+
+    // Estensione lungo larghezza, altezza e spessore
+    const side = new THREE.Vector3(normal.z, 0, -normal.x);
+    const min = new THREE.Vector3(Infinity, Infinity, Infinity);
+    const max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+    const local = new THREE.Vector3();
+    forEachVertex(1, (p) => {
+        local.set(p.x * side.x + p.z * side.z, p.y, p.x * normal.x + p.z * normal.z);
+        min.min(local);
+        max.max(local);
+    });
+    const mid = min.clone().add(max).multiplyScalar(0.5);
+    const center = new THREE.Vector3(
+        side.x * mid.x + normal.x * mid.z,
+        mid.y,
+        side.z * mid.x + normal.z * mid.z
+    );
+
+    return { normal, center, width: max.x - min.x, height: max.y - min.y, depth: max.z - min.z };
 }
 
 // User Interface and Interactions setup
 function setupInteractiveUI() {
+    setupSecretRoomControls();
     const menuItems = document.querySelectorAll('.menu-item');
     updateMenuIndicator(menuItems[0]);
 
@@ -882,27 +716,23 @@ function setupInteractiveUI() {
         mouseX = (e.clientX / window.innerWidth) * 2 - 1;
         mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
 
+        hoverMouse.set(mouseX, mouseY);
+        hangingJerseys.forEach(jersey => jersey && jersey.visible && pokeCloth(jersey.userData.cloth, hoverMouse, camera, performance.now()));
+        hoverRaycaster.setFromCamera(hoverMouse, camera);
+
         if (isZoomed || currentSlide !== 0) {
-            document.body.style.cursor = 'default';
+            // Dalla maglia di Neymar si vede la finestra della stanza del quadro
+            document.body.style.cursor = isRayOnSecretWindow(hoverRaycaster.ray) ? 'pointer' : 'default';
             return;
         }
 
-        hoverMouse.set(mouseX, mouseY);
-        hoverRaycaster.setFromCamera(hoverMouse, camera);
-
-        // Check ticket hover
-        if (ticketMesh && ticketState.active) {
-            const intersectsTicket = hoverRaycaster.intersectObject(ticketMesh);
-            if (intersectsTicket.length > 0) {
-                document.body.style.cursor = 'pointer';
-                return;
-            }
+        if (isRayOnPaper(hoverRaycaster.ray) || isRayOnSecretWindow(hoverRaycaster.ray)) {
+            document.body.style.cursor = 'pointer';
+            return;
         }
 
-        // Check hanging jerseys hover
-        const activeHangingJerseys = hangingJerseys.filter(Boolean);
-        const intersectsHanging = hoverRaycaster.intersectObjects(activeHangingJerseys, true);
-        if (intersectsHanging.length > 0) {
+        // Maglie: basta il rettangolo frontale, senza controllare ogni triangolo
+        if (hangingJerseys.some(jersey => jersey && isRayOnJersey(hoverRaycaster.ray, jersey.userData))) {
             document.body.style.cursor = 'pointer';
             return;
         }
@@ -914,7 +744,10 @@ function setupInteractiveUI() {
     const mouse = new THREE.Vector2();
 
     window.addEventListener('click', (e) => {
-        if (e.target.tagName === 'BUTTON' || e.target.closest('.bottom-menu-container') || e.target.closest('.main-header') || e.target.closest('.story-card')) {
+        // composedPath resta valido anche se il click ha rimosso l'elemento (es. righe del carrello)
+        const insideUI = e.composedPath().some(el => el.matches && el.matches(
+            'button, .bottom-menu-container, .main-header, .story-card, #jersey-details-panel, #cart-checkout-panel, #cart-floating-btn, #quiz-modal'));
+        if (insideUI || isQuizVisible()) {
             return;
         }
 
@@ -922,12 +755,9 @@ function setupInteractiveUI() {
         mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
 
-        if (ticketMesh && ticketState.active) {
-            const intersectsTicket = raycaster.intersectObject(ticketMesh);
-            if (intersectsTicket.length > 0) {
-                showQuizModal();
-                return;
-            }
+        if (isRayOnPaper(raycaster.ray)) {
+            showQuizModal();
+            return;
         }
 
         const activeHangingJerseys = hangingJerseys.filter(Boolean);
@@ -952,10 +782,17 @@ function setupInteractiveUI() {
             }
         }
 
+        if (isRayOnSecretWindow(raycaster.ray)) {
+            enterSecretRoom();
+            return;
+        }
+
         if (isZoomed) {
             triggerMenuClick(0);
         }
     });
+
+    document.getElementById('story-cta').addEventListener('click', handleStoryCta);
 
     // Close button listener on the details panel
     const closeBtn = document.getElementById('panel-close-btn');
@@ -965,28 +802,13 @@ function setupInteractiveUI() {
         });
     }
 
-    // Wheel event listener for rotation when zoomed
+    // Rotella: ruota intorno alla maglia quando si è in zoom
     window.addEventListener('wheel', (e) => {
         if (!isZoomed || currentSlide === 0) return;
+        if (isOverScrollableUI(e)) return;
 
         e.preventDefault();
-
-        // Kill active camera tweens to prevent fighting
-        gsap.killTweensOf(camera.position);
-
-        const delta = e.deltaY * 0.0015;
-        targetScrollProgress = Math.max(0, Math.min(1, targetScrollProgress + delta));
-
-        gsap.to(scrollState, {
-            value: targetScrollProgress,
-            duration: 0.8,
-            ease: "power2.out",
-            overwrite: "auto",
-            onUpdate: () => {
-                scrollProgress = scrollState.value;
-                updateParallaxAndBackground();
-            }
-        });
+        addScroll(e.deltaY * 0.0015);
     }, { passive: false });
 
     // Touch events for mobile swiping support (up/down swiping orbits the camera)
@@ -998,154 +820,243 @@ function setupInteractiveUI() {
 
     window.addEventListener('touchmove', (e) => {
         if (!isZoomed || currentSlide === 0) return;
+        if (isOverScrollableUI(e)) return;
         e.preventDefault();
-        
-        gsap.killTweensOf(camera.position);
-        
+
         const touchY = e.touches[0].clientY;
         const deltaY = touchStartY - touchY;
         touchStartY = touchY;
 
-        const delta = deltaY * 0.003;
-        targetScrollProgress = Math.max(0, Math.min(1, targetScrollProgress + delta));
-
-        gsap.to(scrollState, {
-            value: targetScrollProgress,
-            duration: 0.8,
-            ease: "power2.out",
-            overwrite: "auto",
-            onUpdate: () => {
-                scrollProgress = scrollState.value;
-                updateParallaxAndBackground();
-            }
-        });
+        addScroll(deltaY * 0.003);
     }, { passive: false });
 
-    let selectedJerseyIndex = -1;
+    // Tastiera: Esc chiude quiz, carrello, zoom (in quest'ordine); frecce cambiano slide
     window.addEventListener('keydown', (e) => {
-        if (e.key === '1') {
-            selectedJerseyIndex = 0;
-            console.log("Selected hanging T-Shirt 1 for tuning");
-        } else if (e.key === '2') {
-            selectedJerseyIndex = 1;
-            console.log("Selected hanging T-Shirt 2 for tuning");
-        } else if (e.key === '3') {
-            selectedJerseyIndex = 2;
-            console.log("Selected hanging T-Shirt 3 for tuning");
+        const cartPanel = document.getElementById('cart-checkout-panel');
+        const isCartOpen = !!cartPanel && cartPanel.classList.contains('visible');
+
+        if (e.key === 'Escape') {
+            if (isQuizVisible()) closeQuizModal();
+            else if (isCartOpen) toggleCartDrawer(false);
+            else if (isZoomed) triggerMenuClick(0);
+            return;
         }
 
-        if (selectedJerseyIndex !== -1 && hangingJerseys[selectedJerseyIndex]) {
-            const model = hangingJerseys[selectedJerseyIndex];
-            const step = 0.05;
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        const focused = document.activeElement;
+        if (focused && (focused.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName))) return;
+        if (isQuizVisible() || isCartOpen) return;
 
-            if (e.key === 'ArrowUp' || e.key === 'w') {
-                model.position.z -= step;
-            } else if (e.key === 'ArrowDown' || e.key === 's') {
-                model.position.z += step;
-            } else if (e.key === 'ArrowLeft' || e.key === 'a') {
-                model.position.x -= step;
-            } else if (e.key === 'ArrowRight' || e.key === 'd') {
-                model.position.x += step;
-            } else if (e.key === 'PageUp' || e.key === 'q') {
-                model.position.y += step;
-            } else if (e.key === 'PageDown' || e.key === 'e') {
-                model.position.y -= step;
-            } else if (e.key === 'r') {
-                model.rotation.y += 0.05;
-            } else if (e.key === 't') {
-                model.rotation.y -= 0.05;
-            }
-
-            console.log(`Jersey ${selectedJerseyIndex + 1} position: x: ${model.position.x.toFixed(3)}, y: ${model.position.y.toFixed(3)}, z: ${model.position.z.toFixed(3)}, rotY: ${model.rotation.y.toFixed(3)}`);
-        }
+        const step = e.key === 'ArrowRight' ? 1 : -1;
+        triggerMenuClick((currentSlide + step + SLIDES_DATA.length) % SLIDES_DATA.length);
     });
 }
 
-function getOptimalZoomDistance() {
+const hoverPlane = new THREE.Plane();
+const hoverPoint = new THREE.Vector3();
+function isRayOnJersey(ray, frame) {
+    if (!frame.normal) return false;
+    hoverPlane.setFromNormalAndCoplanarPoint(frame.normal, frame.center);
+    if (!ray.intersectPlane(hoverPlane, hoverPoint)) return false;
+    hoverPoint.sub(frame.center);
+    const side = hoverPoint.x * frame.normal.z - hoverPoint.z * frame.normal.x;
+    return Math.abs(side) < frame.width / 2 && Math.abs(hoverPoint.y) < frame.height / 2;
+}
+
+function isQuizVisible() {
+    const modal = document.getElementById('quiz-modal');
+    return !!modal && modal.classList.contains('visible');
+}
+
+// Vero se il gesto avviene su carrello, quiz o su un testo che può scorrere da solo
+function isOverScrollableUI(e) {
+    const el = e.target;
+    if (!el || !el.closest) return false;
+    if (el.closest('#cart-checkout-panel, #quiz-modal')) return true;
+    const scroller = el.closest('.panel-info-scroll');
+    return !!scroller && scroller.scrollHeight > scroller.clientHeight + 1;
+}
+
+function addScroll(delta) {
+    targetScrollProgress = Math.max(0, Math.min(1, targetScrollProgress + delta));
+    if (cameraFlight) {
+        // Si accelera il volo: lo scroll richiesto parte appena arrivati
+        cameraFlight.timeScale(2);
+        return;
+    }
+    startScrollTween();
+}
+
+function startScrollTween() {
+    gsap.killTweensOf(scrollState);
+    const apply = () => {
+        scrollProgress = scrollState.value;
+        updateParallaxAndBackground();
+    };
+    if (Math.abs(scrollState.value - targetScrollProgress) < 0.001) {
+        scrollState.value = targetScrollProgress;
+        apply();
+        return;
+    }
+    gsap.to(scrollState, {
+        value: targetScrollProgress,
+        duration: reducedMotionQuery.matches ? 0.2 : 0.8,
+        ease: "power2.out",
+        onUpdate: apply
+    });
+}
+
+function getHomePosition() {
+    return new THREE.Vector3(-favelaRadius * 0.35, 0.1, favelaRadius * 0.75);
+}
+
+// Calcola, al variare della finestra, quanto spazio resta libero accanto ai pannelli
+function measureZoomLayout() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const panel = document.getElementById('jersey-details-panel');
+    const panelCover = (panel && panel.offsetLeft > 0) ? w - panel.offsetLeft : 480;
+    const layout = { cardX: 0, cardY: 0, panelX: 0, panelY: 0, freeW: 0.86, freeH: 0.5 };
+
+    if (w > 1024) {
+        const leftPanel = document.querySelector('.left-panel');
+        const cardRight = (leftPanel && leftPanel.getBoundingClientRect().right) || w * 0.38;
+        layout.cardX = -cardRight / (2 * w);
+        layout.panelX = panelCover / (2 * w);
+        layout.freeW = Math.max(0.3, Math.min(w - cardRight, w - panelCover) / w);
+        layout.freeH = 0.68;
+    } else if (w > 768) {
+        layout.cardY = 0.12;
+        layout.panelX = panelCover / (2 * w);
+        layout.freeW = Math.max(0.35, (w - panelCover) / w);
+        layout.freeH = 0.55;
+    } else {
+        // Su schermi stretti il pannello sta in basso: la maglia sale
+        layout.freeW = 0.74;
+        const freeTop = (h - 470) / h;
+        layout.cardY = 0.12;
+        layout.panelY = 0.5 - Math.max(0.24, freeTop / 2);
+        layout.freeH = Math.max(0.34, Math.min(0.5, freeTop));
+    }
+    zoomLayout = layout;
+}
+
+function getOptimalZoomDistance(frame) {
+    if (!zoomLayout) measureZoomLayout();
     const aspect = window.innerWidth / window.innerHeight;
-    const targetWidth = 0.65;  // Width of the jersey in meters
-    const targetHeight = 0.85; // Height of the jersey in meters
-    const halfFovRad = (camera.fov * Math.PI) / 360;
-    const tanHalfFov = Math.tan(halfFovRad);
-    
-    const distHeight = (targetHeight / 2) / tanHalfFov;
-    const distWidth = (targetWidth / 2) / (aspect * tanHalfFov);
-    
-    // Add a safety margin factor to prevent being too tight to the edges
-    const margin = 1.25;
-    const optimalDist = Math.max(distHeight, distWidth) * margin;
-    
-    // Clamp between 1.1 and 2.4 meters to prevent extreme behavior
-    return Math.max(1.1, Math.min(2.4, optimalDist));
+    const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
+
+    const distHeight = frame.height / (2 * tanHalfFov * zoomLayout.freeH);
+    const distWidth = frame.width / (2 * tanHalfFov * aspect * zoomLayout.freeW * 0.8);
+    const dist = Math.max(distHeight, distWidth) + frame.depth / 2;
+
+    // Limiti per non entrare nella maglia né finire dentro i palazzi
+    return Math.max(1.0, Math.min(3.4, dist));
+}
+
+// Metri di salita in base allo scroll: tutta la salita avviene nella prima parte
+function getLift(progress) {
+    const t = Math.min(1, progress / 0.4);
+    return SKY_LIFT * t * t * (3 - 2 * t);
+}
+
+// Posa frontale della maglia; progress (0-1) è il giro completo dello scroll
+function getZoomPose(jersey, progress, outPosition, outTarget) {
+    const frame = jersey.userData;
+    const dist = getOptimalZoomDistance(frame);
+    // Prima si sale, poi si gira: così la camera non attraversa le case
+    const turn = Math.max(0, (progress - 0.07) / 0.93);
+    const angle = Math.atan2(frame.normal.z, frame.normal.x) + turn * Math.PI * 2;
+    const lift = getLift(progress);
+    outPosition.set(
+        frame.center.x + Math.cos(angle) * dist,
+        frame.center.y + lift,
+        frame.center.z + Math.sin(angle) * dist
+    );
+    outTarget.copy(frame.center);
+    outTarget.y += lift;
+}
+
+// Scrive la posa dell'orbita sulla base della camera
+function applyOrbit() {
+    const jersey = hangingJerseys[SLIDE_TO_TSHIRT[currentSlide]];
+    if (jersey) getZoomPose(jersey, scrollProgress, cameraBase, cameraTarget);
+}
+
+// Volo cinematografico verso una maglia (o verso la vista generale se jersey è null)
+function flyCamera(jersey, options = {}) {
+    const interrupted = !!cameraFlight;
+    if (cameraFlight) cameraFlight.kill();
+
+    const fromPos = cameraBase.clone();
+    const fromTarget = cameraTarget.clone();
+    const fromHomeness = cameraRig.homeness;
+    const toHomeness = jersey ? 0 : 1;
+    const toPos = new THREE.Vector3();
+    const toTarget = new THREE.Vector3();
+    const readDestination = () => {
+        if (jersey) {
+            getZoomPose(jersey, 0, toPos, toTarget);
+        } else {
+            toPos.copy(getHomePosition());
+            toTarget.set(0, 0.05, 0);
+        }
+    };
+    readDestination();
+
+    // Punto di controllo della curva di Bezier, tirato verso il centro del campo
+    const pull = (jersey && fromHomeness < 0.5) ? 0.85 : 0.5;
+    const via = options.via || fromPos.clone().add(toPos).multiplyScalar(0.5);
+    if (!options.via && fromPos.distanceTo(toPos) > 0.5) via.lerp(FLIGHT_VIA, pull);
+
+    const state = { t: 0 };
+    cameraFlight = gsap.to(state, {
+        t: 1,
+        duration: options.duration || (reducedMotionQuery.matches ? 0.35 : 1.8),
+        // Se si interrompe un volo, si riparte senza fermarsi
+        ease: interrupted && !options.via ? "power2.out" : "power2.inOut",
+        onUpdate: () => {
+            const t = state.t;
+            const u = 1 - t;
+            readDestination();
+            cameraBase.copy(fromPos).multiplyScalar(u * u)
+                .addScaledVector(via, 2 * u * t)
+                .addScaledVector(toPos, t * t);
+            // Lo sguardo arriva sul soggetto un po' prima della posizione
+            cameraTarget.copy(fromTarget).lerp(toTarget, options.via ? t * t : t * (2 - t));
+            cameraRig.homeness = fromHomeness + (toHomeness - fromHomeness) * t;
+        },
+        onComplete: () => {
+            cameraFlight = null;
+            if (isZoomed) {
+                applyOrbit();
+                if (Math.abs(scrollState.value - targetScrollProgress) > 0.001) startScrollTween();
+            }
+        }
+    });
+    return cameraFlight;
 }
 
 function toggleZoom(targetPos) {
-    const originalPos = new THREE.Vector3(-favelaRadius * 0.35, 0.1, favelaRadius * 0.75);
-    const originalTarget = new THREE.Vector3(0, 0.05, 0);
-
-    let targetCameraPos = new THREE.Vector3();
-    let targetLookAt = new THREE.Vector3();
+    const zoomIndicator = document.getElementById('zoom-scroll-indicator');
 
     if (targetPos) {
-        // Zoom in: place camera in front of the target jersey at optimal distance, accounting for its baseRotY and custom offsets
         const tshirtIdx = SLIDE_TO_TSHIRT[currentSlide];
-        const targetJersey = hangingJerseys[tshirtIdx];
-        const baseRotY = (targetJersey && targetJersey.userData) ? targetJersey.userData.baseRotY : 0;
-        
-        // T-Shirt 1 (index 0) has an internal rotation offset of -90 degrees (-Math.PI / 2) relative to others
-        const zoomOffsets = [-Math.PI / 2, 0, 0];
-        const zoomOffset = zoomOffsets[tshirtIdx] || 0;
-        
-        const dist = getOptimalZoomDistance();
-        
-        targetCameraPos.set(
-            targetPos.x + Math.sin(baseRotY + zoomOffset) * dist,
-            targetPos.y + 0.12, // Slightly elevated camera for a premium angle
-            targetPos.z + Math.cos(baseRotY + zoomOffset) * dist
-        );
-        targetLookAt.set(targetPos.x, targetPos.y - 0.05, targetPos.z); // Focus slightly below the neckline
         isZoomed = true;
+        measureZoomLayout();
+        flyCamera(hangingJerseys[tshirtIdx]);
 
         // Show scroll indicator overlay immediately when zooming in
-        const zoomIndicator = document.getElementById('zoom-scroll-indicator');
         if (zoomIndicator) zoomIndicator.classList.add('visible');
     } else {
         // Zoom out to default overview
-        targetCameraPos.copy(originalPos);
-        targetLookAt.copy(originalTarget);
         isZoomed = false;
+        flyCamera(null);
 
         // Hide scroll indicator overlay when zooming out
-        const zoomIndicator = document.getElementById('zoom-scroll-indicator');
         if (zoomIndicator) zoomIndicator.classList.remove('visible');
     }
-
-    gsap.to(camera.position, {
-        x: targetCameraPos.x,
-        y: targetCameraPos.y,
-        z: targetCameraPos.z,
-        duration: 1.5,
-        ease: "power2.inOut"
-    });
-
-    gsap.to(cameraTarget, {
-        x: targetLookAt.x,
-        y: targetLookAt.y,
-        z: targetLookAt.z,
-        duration: 1.5,
-        ease: "power2.inOut"
-    });
-}
-
-function toggleTshirtFlip() {
-    isShowingBack = !isShowingBack;
-    const targetY = isShowingBack ? Math.PI : 0;
-
-    gsap.to(tshirtRotationState, {
-        y: targetY,
-        duration: 1.3,
-        ease: "power3.inOut"
-    });
 }
 
 function updateMenuIndicator(activeItem) {
@@ -1157,35 +1068,38 @@ function updateMenuIndicator(activeItem) {
     indicator.style.width = `${rect.width}px`;
 }
 
+// Pulsante della scheda: dalla storia alla maglia, dalla maglia all'acquisto
+function updateStoryCta(index) {
+    const label = document.getElementById('story-cta-label');
+    const price = document.getElementById('story-cta-price');
+    const jersey = JERSEY_DETAILS_DATA[index];
+    label.innerText = jersey ? 'Porta a casa la maglia' : 'Scegli la tua maglia';
+    price.innerText = jersey ? jersey.price : '';
+}
+
+function handleStoryCta() {
+    if (currentSlide === 0) triggerMenuClick(2);
+    else addScroll(1);
+}
+
 function switchSlide(index) {
+    if (index === 3) loadSecretRoom().catch(() => {}); // da qui si può entrare nella stanza del quadro
     currentSlide = index;
     const nextData = SLIDES_DATA[index];
 
-    // Reset scrollProgress and update background/parallax
+    // Lo scroll torna a zero in modo graduale
     targetScrollProgress = 0;
-    scrollState.value = 0;
-    scrollProgress = 0;
     updateJerseyDetailsPanel(index);
-    updateParallaxAndBackground();
 
     // Trigger zoom automatically based on slide index
-    if (index === 0) {
-        toggleZoom(null);
+    const tshirtIdx = SLIDE_TO_TSHIRT[index];
+    if (index !== 0 && tshirtIdx !== undefined && hangingJerseys[tshirtIdx]) {
+        toggleZoom(hangingJerseys[tshirtIdx].position);
     } else {
-        const tshirtIdx = SLIDE_TO_TSHIRT[index];
-        if (tshirtIdx !== undefined && hangingJerseys[tshirtIdx]) {
-            toggleZoom(hangingJerseys[tshirtIdx].position);
-        }
+        toggleZoom(null);
     }
-
-    if (isShowingBack) {
-        isShowingBack = false;
-        gsap.to(tshirtRotationState, {
-            y: 0,
-            duration: 0.8,
-            ease: "power2.out"
-        });
-    }
+    // Il volo è già avviato: qui si aggiornano solo scenario e pannelli
+    startScrollTween();
 
     const storyCard = document.getElementById('story-card');
     const storyTitle = document.getElementById('story-title');
@@ -1198,29 +1112,12 @@ function switchSlide(index) {
 
     gsap.timeline()
         .to(storyCard, { opacity: 0, y: 15, duration: 0.4, ease: "power2.in" })
-        .to(opacityUniform, { value: 0.0, duration: 0.35, ease: "power2.inOut", onUpdate: () => {
-            if (tshirtJerseyMesh && tshirtJerseyMesh.material) {
-                tshirtJerseyMesh.material.opacity = opacityUniform.value;
-            }
-        }, onComplete: () => {
-            if (tshirtJerseyMesh && tshirtJerseyMesh.material) {
-                tshirtJerseyMesh.material.map = player3DTextures[index];
-                tshirtJerseyMesh.material.needsUpdate = true;
-            }
-
-            const targetWind = isWindActive ? nextData.windStrength : 0.05;
-            gsap.to(windStrengthUniform, { value: targetWind, duration: 0.6 });
-
-            gsap.to(opacityUniform, { value: 1.0, duration: 0.5, ease: "power2.out", onUpdate: () => {
-                if (tshirtJerseyMesh && tshirtJerseyMesh.material) {
-                    tshirtJerseyMesh.material.opacity = opacityUniform.value;
-                }
-            } });
-        }})
+        .to(windStrengthUniform, { value: nextData.windStrength, duration: 0.6 }, "<0.3")
         .call(() => {
             storyTitle.innerText = nextData.title;
             storySubtitle.innerText = nextData.subtitle;
             storyContent.innerText = nextData.content;
+            updateStoryCta(index);
 
             storyCard.style.borderColor = `rgba(${index === 1 ? '197, 160, 0' : index === 3 ? '0, 255, 194' : '0, 155, 58'}, 0.25)`;
 
@@ -1235,6 +1132,8 @@ function switchSlide(index) {
                     targetLightColor = 0xffdf00; // Yellow/Gold for Favelas
                 } else if (index === 2) {
                     targetLightColor = 0xc5a000; // Gold for Ronaldo
+                } else if (index === 3) {
+                    targetLightColor = 0xffc400; // Oro anche per Neymar: il verde spegneva il giallo
                 }
                 gsap.to(window.rimLight.color, {
                     r: ((targetLightColor >> 16) & 255) / 255,
@@ -1255,95 +1154,140 @@ function onWindowResize() {
     const activeItem = document.querySelector('.menu-item.active');
     if (activeItem) updateMenuIndicator(activeItem);
 
+    measureZoomLayout();
     if (isZoomed) {
         updateParallaxAndBackground();
     }
 }
 
-let lastTime = 0;
-function animate(currentTime) {
-    requestAnimationFrame(animate);
-
-    const delta = (currentTime - lastTime) / 1000;
-    lastTime = currentTime;
-
-    timeUniform.value = currentTime * 0.001;
-
-    // Rotate the model slightly following the mouse (lerp for smoothness)
-    if (favelaModel) {
-        const targetRotY = mouseX * 0.05; // Max 3 degrees Y-sway
-        const targetRotX = -mouseY * 0.03; // Max 1.7 degrees X-sway
-        favelaModel.rotation.y += (targetRotY - favelaModel.rotation.y) * 0.05;
-        favelaModel.rotation.x += (targetRotX - favelaModel.rotation.x) * 0.05;
+// Sposta l'inquadratura (senza ruotare la camera) per lasciare la maglia nello spazio libero
+function updateViewShift(delta) {
+    const zoomed = isZoomed && currentSlide !== 0 && zoomLayout && !secretRoom.busy;
+    let goalX = 0, goalY = 0;
+    if (zoomed) {
+        const s = Math.min(1, scrollProgress / 0.15);
+        const k = s * s * (3 - 2 * s);
+        goalX = zoomLayout.cardX + (zoomLayout.panelX - zoomLayout.cardX) * k;
+        goalY = zoomLayout.cardY + (zoomLayout.panelY - zoomLayout.cardY) * k;
     }
 
-    if (tshirtModel) {
-        const windStrength = isWindActive ? windStrengthUniform.value : 0.05;
-        const time = currentTime * 0.001;
+    const a = reducedMotionQuery.matches ? 1 : 1 - Math.exp(-delta * 2.8);
+    viewShift.x += (goalX - viewShift.x) * a;
+    viewShift.y += (goalY - viewShift.y) * a;
 
-        tshirtModel.rotation.z = Math.sin(time * 2.2) * 0.038 * windStrength;
-        tshirtModel.rotation.y = (Math.PI / 2) + tshirtRotationState.y + Math.cos(time * 1.5) * 0.042 * windStrength;
-        tshirtModel.position.y = (pitchCenter.y + 1.1) + Math.sin(time * 2.8) * 0.012 * windStrength;
+    if (!zoomed && Math.abs(viewShift.x) < 0.0005 && Math.abs(viewShift.y) < 0.0005) {
+        viewShift.x = viewShift.y = 0;
+        if (camera.view && camera.view.enabled) camera.clearViewOffset();
+        return;
     }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.setViewOffset(w, h, viewShift.x * w, viewShift.y * h, w, h);
+}
 
-    hangingJerseys.forEach((jersey) => {
-        if (jersey && jersey.userData) {
-            const time = currentTime * 0.001;
-            const wind = isWindActive ? windStrengthUniform.value : 0.05;
-            const phase = jersey.userData.phase;
+// Ultimo passo del rig: camera vera = base + parallasse del mouse + lenta deriva
+const rigRight = new THREE.Vector3();
+function updateCameraRig(delta, time) {
+    camera.position.copy(cameraBase);
 
-            jersey.rotation.z = Math.sin(time * 1.5 + phase) * 0.025 * wind;
-            jersey.rotation.y = jersey.userData.baseRotY + Math.cos(time * 1.2 + phase) * 0.035 * wind;
-            jersey.position.y = jersey.userData.baseY + Math.sin(time * 2.0 + phase) * 0.01 * wind;
-        }
-    });
+    if (!reducedMotionQuery.matches) {
+        const a = 1 - Math.exp(-delta * 2.5);
+        cameraRig.parX += (mouseX - cameraRig.parX) * a;
+        cameraRig.parY += (mouseY - cameraRig.parY) * a;
 
-    // 4. Animate Flying Wind Ticket
-    if (ticketMesh) {
-        const isQuizOpen = document.getElementById('quiz-modal') && document.getElementById('quiz-modal').classList.contains('visible');
-        
-        if (currentSlide === 0 && !isZoomed) {
-            if (ticketState.active) {
-                if (!isQuizOpen) {
-                    ticketMesh.position.x += ticketState.vx * delta;
-                    ticketMesh.position.y += ticketState.vy * delta + Math.sin(currentTime * 0.004) * 0.005;
-                    ticketMesh.position.z += ticketState.vz * delta;
+        // Ampiezze in metri: ampie nella vista generale, pochi centimetri in zoom
+        const h = cameraRig.homeness;
+        const ampX = 0.035 + (0.8 - 0.035) * h;
+        const ampY = 0.02 + (0.3 - 0.02) * h;
+        const drift = 0.01 + (0.09 - 0.01) * h;
+        const offsetX = cameraRig.parX * ampX + (Math.sin(time * 0.13) + 0.5 * Math.sin(time * 0.071 + 1.7)) / 1.5 * drift;
+        const offsetY = cameraRig.parY * ampY + Math.sin(time * 0.097 + 0.6) * drift * 0.45;
 
-                    ticketMesh.rotation.x += ticketState.rotSpeedX * delta;
-                    ticketMesh.rotation.y += ticketState.rotSpeedY * delta;
-                    ticketMesh.rotation.z += ticketState.rotSpeedZ * delta;
-
-                    // Bounds check
-                    if (ticketMesh.position.x > 10.0 || ticketMesh.position.z > 10.0 || ticketMesh.position.y < -4.0 || ticketMesh.position.y > 10.0) {
-                        ticketState.active = false;
-                        ticketMesh.visible = false;
-                        ticketState.spawnTimer = Math.random() * 25.0 + 15.0; // spawn again in 15-40s
-                    }
-                }
-            } else {
-                ticketState.spawnTimer -= delta;
-                if (ticketState.spawnTimer <= 0) {
-                    // Spawn ticket
-                    ticketMesh.position.set(-8.0, Math.random() * 3.0 + 1.5, -8.0 - Math.random() * 4.0);
-                    ticketState.vx = Math.random() * 2.0 + 1.5;
-                    ticketState.vy = (Math.random() * 2.0 - 1.0) * 0.25;
-                    ticketState.vz = Math.random() * 2.0 + 1.5;
-
-                    ticketState.rotSpeedX = Math.random() * 1.5 + 0.5;
-                    ticketState.rotSpeedY = Math.random() * 1.5 + 0.5;
-                    ticketState.rotSpeedZ = (Math.random() * 2.0 - 1.0) * 0.5;
-
-                    ticketState.active = true;
-                    ticketMesh.visible = true;
-                }
-            }
-        } else {
-            ticketMesh.visible = false;
-            ticketState.active = false;
-        }
+        rigRight.subVectors(cameraTarget, cameraBase).cross(camera.up).normalize();
+        camera.position.addScaledVector(rigRight, offsetX);
+        const floorY = Math.min(cameraBase.y - 0.1, -0.6);
+        camera.position.y = Math.max(floorY, camera.position.y + offsetY);
     }
 
     camera.lookAt(cameraTarget);
+}
+
+let lastTime = 0;
+let shadowWarmupFrames = 5;
+function animate(currentTime) {
+    requestAnimationFrame(animate);
+
+    // Delta limitato per evitare salti al ritorno sulla scheda
+    const delta = Math.max(0, Math.min((currentTime - lastTime) / 1000, 0.05));
+    lastTime = currentTime;
+    if (document.hidden) return;
+
+    timeUniform.value = currentTime * 0.001;
+
+    // Dentro la stanza del quadro si disegna solo quella (vedi favela-stanza.js)
+    if (secretRoom.inside) {
+        adaptQuality(currentTime);
+        renderSecretRoom(delta, currentTime * 0.001);
+        return;
+    }
+    hangingJerseys.forEach((jersey) => {
+        if (jersey && jersey.userData) {
+            const time = currentTime * 0.001;
+            const calm = reducedMotionQuery.matches;
+            const lift = jersey.userData.lift || 0;
+
+            // Le mollette stanno ferme sul filo: si muove solo il tessuto
+            jersey.position.y = jersey.userData.baseY + lift;
+            // Salendo si riempie d'aria e si inclina, come se volasse
+            const fly = THREE.MathUtils.smoothstep(lift, 1.5, SKY_LIFT * 0.45);
+            const sway = calm ? 0 : 1;
+            jersey.rotation.order = 'YXZ';
+            jersey.rotation.z = fly * (0.09 + sway * 0.035 * Math.sin(time * 0.8));
+            jersey.rotation.x = fly * (0.10 + sway * 0.03 * Math.sin(time * 0.6 + 1));
+            if (jersey.visible && jersey.userData.cloth) {
+                updateJerseyCloth(jersey.userData.cloth, delta, time, calm ? 0.1 : windStrengthUniform.value, fly, lift);
+            }
+        }
+    });
+
+    updatePaper(delta, currentSlide === 0 && !isZoomed, isQuizVisible());
+
+    updateViewShift(delta);
+    updateCameraRig(delta, currentTime * 0.001);
+
+    // Oltre le nuvole la favela non si vede più: non serve disegnarla
+    const altitude = THREE.MathUtils.smoothstep(cameraBase.y, 3, SKY_LIFT * 0.9);
+    const favelaVisible = cameraBase.y < SKY_LIFT * 0.85;
+    if (favelaModel) favelaModel.visible = favelaVisible;
+    if (festa) festa.group.visible = favelaVisible;
+    hangingJerseys.forEach(jersey => {
+        if (!jersey) return;
+        jersey.visible = favelaVisible || jersey === liftedJersey;
+        if (jersey.userData.cloth) jersey.userData.cloth.pegs.visible = favelaVisible;
+    });
+    if (favelaSky) {
+        if (liftedJersey) skyClouds.position.set(liftedJersey.userData.center.x, 0, liftedJersey.userData.center.z);
+        updateSky(favelaSky, skyClouds, camera, reducedMotionQuery.matches ? 0 : currentTime * 0.001, altitude);
+        // In cielo la luce calda segue la camera: la maglia è illuminata da ogni lato
+        if (window.rimLight) {
+            if (altitude > 0.2) {
+                rimLight.position.copy(camera.position);
+                rimLight.position.y += 1.2;
+                rimLight.intensity = 1.5 * Math.min(1, (altitude - 0.2) / 0.4);
+            } else {
+                rimLight.position.set(-3, 2, 2);
+                rimLight.intensity = 2.2 * (1 - altitude / 0.2);
+            }
+        }
+    }
+
+    // Scenario statico: le ombre si calcolano solo all'avvio
+    if (shadowWarmupFrames > 0) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowWarmupFrames--;
+    }
+
+    adaptQuality(currentTime);
     renderer.render(scene, camera);
 }
 
@@ -1395,9 +1339,8 @@ function updateJerseyDetailsPanel(index) {
     
     if (panelPrice) {
         if (isDiscountApplied) {
-            const numericPrice = parseFloat(data.price.replace('€', '').replace(',', '.'));
-            const discountedPriceVal = (numericPrice * 0.9).toFixed(2).replace('.', ',');
-            panelPrice.innerHTML = `<span class="original-price">${data.price}</span> €${discountedPriceVal} <span class="discount-tag">-10%</span>`;
+            const discountedPrice = formatEuro(parseFloat(data.price.replace('€', '').replace(',', '.')) * 0.9);
+            panelPrice.innerHTML = `<span class="original-price">${data.price}</span> ${discountedPrice} <span class="discount-tag">-10%</span>`;
         } else {
             panelPrice.innerText = data.price;
         }
@@ -1413,131 +1356,39 @@ function updateJerseyDetailsPanel(index) {
     }
 }
 
-function setSceneryOpacity(opacity) {
-    const transparent = opacity < 1.0;
-    
-    // Update favela materials
-    favelaMaterials.forEach(m => {
-        m.transparent = transparent;
-        m.opacity = opacity;
-    });
-
-    // Update other jerseys materials
-    const activeTshirtIdx = SLIDE_TO_TSHIRT[currentSlide];
-    hangingJerseys.forEach((jersey, idx) => {
-        if (idx !== activeTshirtIdx) {
-            const mats = hangingJerseysMaterials[idx] || [];
-            mats.forEach(m => {
-                m.transparent = transparent;
-                m.opacity = opacity;
-            });
-            if (jersey) {
-                jersey.visible = (opacity > 0);
-            }
-        } else {
-            if (jersey) {
-                jersey.visible = true;
-                const mats = hangingJerseysMaterials[idx] || [];
-                mats.forEach(m => {
-                    m.transparent = false;
-                    m.opacity = 1.0;
-                });
-            }
-        }
-    });
-}
-
-// Perform camera orbit rotation, slide favelas down, transition background to dark blue, and fade in details panel
+// Porta la maglia in cielo e mostra i pannelli in base allo scroll
 function updateParallaxAndBackground() {
-    if (!isZoomed || currentSlide === 0) {
-        // If not zoomed, restore normal layout and colors
-        if (favelaModel) {
-            favelaModel.position.y = 0;
-            favelaModel.visible = true;
-        }
-        setSceneryOpacity(1.0);
-        
-        // Reset body class
-        document.body.classList.remove('rotation-active');
-        
-        // Hide floating indicator
-        const zoomIndicator = document.getElementById('zoom-scroll-indicator');
-        if (zoomIndicator) zoomIndicator.classList.remove('visible');
+    const zoomed = isZoomed && currentSlide !== 0;
 
-        scene.background.set(0xd0e2ff);
-        scene.fog.color.set(0xd0e2ff);
-        
-        // Hide panel
-        const panel = document.getElementById('jersey-details-panel');
-        if (panel) {
-            panel.style.opacity = 0;
-            panel.style.transform = 'translateX(50px)';
-            panel.style.pointerEvents = 'none';
-        }
-        return;
+    // 1. Orbit Camera (durante un volo la base è guidata solo dal volo)
+    if (zoomed && !cameraFlight) applyOrbit();
+
+    // 2. La maglia sale insieme alla camera; se si cambia sezione torna giù
+    if (zoomed && !cameraFlight) {
+        const jersey = hangingJerseys[SLIDE_TO_TSHIRT[currentSlide]];
+        if (liftedJersey && liftedJersey !== jersey) liftedJersey.userData.lift = 0;
+        liftedJersey = jersey;
     }
+    if (liftedJersey) liftedJersey.userData.lift = getLift(scrollProgress);
 
-    const tshirtIdx = SLIDE_TO_TSHIRT[currentSlide];
-    const targetJersey = hangingJerseys[tshirtIdx];
-    if (!targetJersey) return;
-
-    const targetPos = targetJersey.position;
-    const baseRotY = (targetJersey && targetJersey.userData) ? targetJersey.userData.baseRotY : 0;
-    
-    // Tshirt 1 (index 0) has an internal rotation offset of -90 degrees (-Math.PI / 2) relative to others
-    const zoomOffsets = [-Math.PI / 2, 0, 0];
-    const zoomOffset = zoomOffsets[tshirtIdx] || 0;
-    
-    const dist = getOptimalZoomDistance();
-
-    // 1. Orbit Camera:
-    // angle goes from front view ((Math.PI / 2) - (baseRotY + zoomOffset)) to front view + 360 degrees
-    const startAngle = (Math.PI / 2) - (baseRotY + zoomOffset);
-    const angle = startAngle + (scrollProgress * Math.PI * 2);
-    
-    camera.position.x = targetPos.x + Math.cos(angle) * dist;
-    camera.position.z = targetPos.z + Math.sin(angle) * dist;
-    camera.position.y = targetPos.y + 0.12;
-
-    // 2. Dissolve Scenery and Hide / Slide Favelas:
-    const sceneryOpacity = Math.max(0, 1 - (scrollProgress / 0.35));
-    setSceneryOpacity(sceneryOpacity);
-
-    if (favelaModel) {
-        favelaModel.position.y = -scrollProgress * 25.0; // slide down out of view
-        favelaModel.visible = (sceneryOpacity > 0);
-    }
+    const uiProgress = zoomed ? scrollProgress : 0;
 
     // 3. Body class (dissolve HTML UI)
-    if (scrollProgress > 0.01) {
-        document.body.classList.add('rotation-active');
-    } else {
-        document.body.classList.remove('rotation-active');
-    }
+    document.body.classList.toggle('rotation-active', uiProgress > 0.01);
 
     // 4. Zoom Scroll Indicator Overlay visibility
     const zoomIndicator = document.getElementById('zoom-scroll-indicator');
     if (zoomIndicator) {
-        if (scrollProgress < 0.1) {
-            zoomIndicator.classList.add('visible');
-        } else {
-            zoomIndicator.classList.remove('visible');
-        }
+        zoomIndicator.classList.toggle('visible', zoomed && uiProgress < 0.1);
     }
-
-    // 5. Interpolate background and fog color to deep dark blue:
-    const skyBlue = new THREE.Color(0xd0e2ff);
-    const deepBlue = new THREE.Color(0x003bf2); // Vibrant electric blue background requested by the user
-    
-    scene.background.copy(skyBlue).lerp(deepBlue, scrollProgress);
-    scene.fog.color.copy(skyBlue).lerp(deepBlue, scrollProgress);
 
     // 6. Update the Side Details Panel
     const panel = document.getElementById('jersey-details-panel');
     if (panel) {
-        if (scrollProgress > 0.05) {
-            panel.style.opacity = scrollProgress;
-            panel.style.transform = `translateX(${(1 - scrollProgress) * 50}px)`;
+        if (uiProgress > 0.05) {
+            const shown = Math.min(1, uiProgress / 0.35); // leggibile appena si arriva tra le nuvole
+            panel.style.opacity = shown;
+            panel.style.transform = `translateX(${(1 - shown) * 50}px)`;
             panel.style.pointerEvents = 'auto';
         } else {
             panel.style.opacity = 0;
@@ -1619,7 +1470,7 @@ function handleQuizAnswer(selectedIndex, clickedBtn) {
     if (selectedIndex === questionData.a) {
         clickedBtn.classList.add('correct');
         if (qResult) {
-            qResult.innerText = "ESATTO! Sconto del 10% applicato sul tuo carrello!";
+            qResult.innerText = "ESATTO! Sconto del 10% applicato sulle maglie!";
             qResult.className = "quiz-result success";
         }
         
@@ -1629,11 +1480,7 @@ function handleQuizAnswer(selectedIndex, clickedBtn) {
         // Update details panel price
         updateJerseyDetailsPanel(currentSlide);
 
-        // Hide ticket from scene immediately
-        if (ticketMesh) {
-            ticketMesh.visible = false;
-            ticketState.active = false;
-        }
+        hidePaper(20);
 
         setTimeout(() => {
             closeQuizModal();
@@ -1647,10 +1494,7 @@ function handleQuizAnswer(selectedIndex, clickedBtn) {
 
         setTimeout(() => {
             closeQuizModal();
-            // Reset spawn timer so another ticket appears quickly
-            ticketState.spawnTimer = 6.0;
-            ticketState.active = false;
-            if (ticketMesh) ticketMesh.visible = false;
+            hidePaper(6); // il prossimo arriva presto
         }, 2000);
     }
 }
@@ -1683,6 +1527,30 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==========================================
 
 let cart = [];
+// Quadro della stanza segreta: pochi pezzi e niente sconto del quiz
+const PAINTING_PRODUCT = { id: 'quadro', name: 'Quadro Brazil Legends', price: 50000, pieces: 10 };
+
+const formatEuro = value => '€' + value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
+
+// Subtotale, sconto del quiz (solo sulle maglie) e totale
+function cartTotals() {
+    const sum = items => items.reduce((total, item) => total + item.price * item.quantity, 0);
+    const subtotal = sum(cart);
+    const discount = isDiscountApplied ? sum(cart.filter(item => item.id !== PAINTING_PRODUCT.id)) * 0.10 : 0;
+    return { subtotal, discount, total: subtotal - discount };
+}
+
+function buyPainting() {
+    const item = cart.find(i => i.id === PAINTING_PRODUCT.id);
+    if (!item) cart.push({ id: PAINTING_PRODUCT.id, name: PAINTING_PRODUCT.name, price: PAINTING_PRODUCT.price, quantity: 1 });
+    else if (item.quantity < PAINTING_PRODUCT.pieces) item.quantity += 1;
+    else roomElement('.room-buy-note').innerText = `Massimo ${PAINTING_PRODUCT.pieces} pezzi: li hai già tutti nel carrello.`;
+    saveCart();
+    updateCartBadge();
+    toggleCartDrawer(true);
+    goToStep(1);
+}
+
 let selectedSize = 'M'; // Default selected size
 let currentCheckoutStep = 1;
 
@@ -1710,6 +1578,13 @@ function setupSizeSelector() {
     });
 }
 
+// Miniatura della maglia per il carrello, disegnata al volo
+function jerseyThumbnail(jerseyId) {
+    const number = jerseyId === 2 ? 9 : 10;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M32 14L8 28l8 22 12-5v43h44V45l12 5 8-22-24-14c-5 8-31 8-36 0z' fill='#f7d417' stroke='#0b7a3b' stroke-width='3' stroke-linejoin='round'/><text x='50' y='68' font-family='Arial' font-weight='bold' font-size='32' text-anchor='middle' fill='#0b7a3b'>${number}</text></svg>`;
+    return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27');
+}
+
 function handleBuyButtonClick() {
     // Determine which jersey is selected.
     const jerseyId = currentSlide; 
@@ -1722,19 +1597,13 @@ function handleBuyButtonClick() {
     if (existingItem) {
         existingItem.quantity += 1;
     } else {
-        let imageUrl = 'Senza titolo-1.png';
-        if (jerseyId === 1) imageUrl = 'extracted_Image_2.png';
-        else if (jerseyId === 2) imageUrl = 'brazil_jersey_yellow.png';
-        else if (jerseyId === 3) imageUrl = 'extracted_Image_0.png';
-
         cart.push({
             id: cartItemId,
             jerseyId: jerseyId,
             name: jerseyData.title,
             size: selectedSize,
             price: parseFloat(jerseyData.price.replace('€', '').replace(',', '.')),
-            quantity: 1,
-            image: imageUrl
+            quantity: 1
         });
     }
     
@@ -1803,56 +1672,49 @@ function renderCart() {
     checkoutNextBtn.style.display = 'flex';
     
     cartList.innerHTML = '';
-    let subtotal = 0;
     
     cart.forEach(item => {
-        const itemTotal = item.price * item.quantity;
-        subtotal += itemTotal;
-        
+        const isPainting = item.id === PAINTING_PRODUCT.id;
         const itemEl = document.createElement('div');
         itemEl.className = 'cart-item';
         itemEl.innerHTML = `
-            <img class="cart-item-img" src="${item.image}" alt="${item.name}">
+            <img class="cart-item-img" src="${isPainting ? 'stanze/quadro.webp?v=1' : jerseyThumbnail(item.jerseyId)}" alt="${item.name}">
             <div class="cart-item-details">
                 <span class="cart-item-name">${item.name}</span>
                 <div class="cart-item-meta">
-                    <span>Taglia: ${item.size}</span>
-                    <span>Prezzo: €${item.price.toFixed(2).replace('.', ',')}</span>
+                    <span>${isPainting ? `Edizione limitata, ${PAINTING_PRODUCT.pieces} pezzi` : `Taglia: ${item.size}`}</span>
+                    <span>Prezzo: ${formatEuro(item.price)}</span>
                 </div>
                 <div class="cart-item-price-qty">
                     <div class="qty-selector">
                         <button class="qty-btn" onclick="adjustItemQty('${item.id}', -1)">-</button>
                         <span class="qty-val">${item.quantity}</span>
-                        <button class="qty-btn" onclick="adjustItemQty('${item.id}', 1)">+</button>
+                        <button class="qty-btn" onclick="adjustItemQty('${item.id}', 1)" ${isPainting && item.quantity >= PAINTING_PRODUCT.pieces ? 'disabled' : ''}>+</button>
                     </div>
-                    <span class="price-value" style="font-size: 14px;">€${itemTotal.toFixed(2).replace('.', ',')}</span>
+                    <span class="price-value" style="font-size: 14px;">${formatEuro(item.price * item.quantity)}</span>
                 </div>
             </div>
-            <div class="cart-item-remove" onclick="removeCartItem('${item.id}')">&times;</div>
+            <button type="button" class="cart-item-remove" aria-label="Rimuovi dal carrello" onclick="removeCartItem('${item.id}')">&times;</button>
         `;
         cartList.appendChild(itemEl);
     });
     
-    let discountAmount = 0;
-    if (isDiscountApplied) {
-        discountAmount = subtotal * 0.10;
-    }
-    const finalTotal = subtotal - discountAmount;
+    const { subtotal, discount, total } = cartTotals();
     
     totalsBox.innerHTML = `
         <div class="totals-row">
             <span>Subtotale</span>
-            <span>€${subtotal.toFixed(2).replace('.', ',')}</span>
+            <span>${formatEuro(subtotal)}</span>
         </div>
-        ${isDiscountApplied ? `
+        ${discount > 0 ? `
             <div class="totals-row discounted-row">
                 <span>Sconto Quiz (-10%)</span>
-                <span>-€${discountAmount.toFixed(2).replace('.', ',')}</span>
+                <span>-${formatEuro(discount)}</span>
             </div>
         ` : ''}
         <div class="totals-row final-total">
             <span>Totale</span>
-            <span>€${finalTotal.toFixed(2).replace('.', ',')}</span>
+            <span>${formatEuro(total)}</span>
         </div>
     `;
 }
@@ -1862,6 +1724,7 @@ window.adjustItemQty = function(itemId, delta) {
     if (!item) return;
     
     item.quantity += delta;
+    if (itemId === PAINTING_PRODUCT.id) item.quantity = Math.min(item.quantity, PAINTING_PRODUCT.pieces);
     if (item.quantity <= 0) {
         cart = cart.filter(i => i.id !== itemId);
     }
@@ -1927,16 +1790,7 @@ function populatePaymentSummary() {
     const summaryBox = document.getElementById('payment-summary-box');
     if (!summaryBox) return;
     
-    let subtotal = 0;
-    cart.forEach(item => {
-        subtotal += item.price * item.quantity;
-    });
-    
-    let discountAmount = 0;
-    if (isDiscountApplied) {
-        discountAmount = subtotal * 0.10;
-    }
-    const finalTotal = subtotal - discountAmount;
+    const { subtotal, discount, total } = cartTotals();
     
     summaryBox.innerHTML = `
         <div class="summary-row">
@@ -1945,17 +1799,17 @@ function populatePaymentSummary() {
         </div>
         <div class="summary-row">
             <span>Subtotale:</span>
-            <span>€${subtotal.toFixed(2).replace('.', ',')}</span>
+            <span>${formatEuro(subtotal)}</span>
         </div>
-        ${isDiscountApplied ? `
+        ${discount > 0 ? `
             <div class="summary-row" style="color: #4fff8b;">
                 <span>Sconto Applicato:</span>
-                <span>-€${discountAmount.toFixed(2).replace('.', ',')}</span>
+                <span>-${formatEuro(discount)}</span>
             </div>
         ` : ''}
         <div class="summary-row summary-total">
             <span>Totale da Addebitare:</span>
-            <span>€${finalTotal.toFixed(2).replace('.', ',')}</span>
+            <span>${formatEuro(total)}</span>
         </div>
     `;
 }
@@ -2126,20 +1980,13 @@ function submitOrder() {
     const orderId = 'JB-' + (new Date().getFullYear()) + '-' + Math.floor(1000 + Math.random() * 9000);
     
     const orderDetailsBox = document.getElementById('order-details-box');
-    const shippingName = document.getElementById('shipping-name').value;
-    const shippingAddress = document.getElementById('shipping-address').value;
-    const shippingCity = document.getElementById('shipping-city').value;
+    // I dati scritti dall'utente vengono mostrati come semplice testo
+    const asText = id => document.getElementById(id).value.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const shippingName = asText('shipping-name');
+    const shippingAddress = asText('shipping-address');
+    const shippingCity = asText('shipping-city');
     
-    let subtotal = 0;
-    cart.forEach(item => {
-        subtotal += item.price * item.quantity;
-    });
-    
-    let discountAmount = 0;
-    if (isDiscountApplied) {
-        discountAmount = subtotal * 0.10;
-    }
-    const finalTotal = subtotal - discountAmount;
+    const { subtotal, discount, total } = cartTotals();
     
     if (orderDetailsBox) {
         orderDetailsBox.innerHTML = `
@@ -2156,8 +2003,8 @@ function submitOrder() {
                 <span class="details-val">${shippingAddress}, ${shippingCity}</span>
             </div>
             <div class="order-details-item" style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; margin-top: 5px;">
-                <span>Totale Pagato:</span>
-                <span class="details-val" style="color: #4fff8b;">€${finalTotal.toFixed(2).replace('.', ',')}</span>
+                <span>Totale ordine (demo):</span>
+                <span class="details-val" style="color: #4fff8b;">${formatEuro(total)}</span>
             </div>
         `;
     }

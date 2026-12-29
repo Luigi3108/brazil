@@ -1,5 +1,5 @@
 # Zero-dependency, pure-PowerShell HTTP Web Server
-# Serves the local directory at http://localhost:8000/
+# Serves the local directory at http://localhost:8001/
 
 $port = 8001
 $workspace = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
@@ -51,12 +51,13 @@ while ($listener.IsListening) {
                 ".jpeg" { $response.ContentType = "image/jpeg" }
                 ".png"  { $response.ContentType = "image/png" }
                 ".svg"  { $response.ContentType = "image/svg+xml" }
+                ".webp" { $response.ContentType = "image/webp" }
                 ".glb"  { $response.ContentType = "model/gltf-binary" }
                 default { $response.ContentType = "application/octet-stream" }
             }
             
             # Add selective caching: cache static assets (.glb, images) to speed up reloads, keep code (.html, .css, .js) fresh
-            if ($ext -eq ".glb" -or $ext -eq ".png" -or $ext -eq ".jpg" -or $ext -eq ".jpeg" -or $ext -eq ".svg") {
+            if ($ext -eq ".glb" -or $ext -eq ".png" -or $ext -eq ".jpg" -or $ext -eq ".jpeg" -or $ext -eq ".svg" -or $ext -eq ".webp") {
                 $response.Headers.Add("Cache-Control", "public, max-age=86400") # Cache for 1 day
             } else {
                 $response.Headers.Add("Cache-Control", "no-cache, no-store, must-revalidate")
