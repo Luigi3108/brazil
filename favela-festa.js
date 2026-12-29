@@ -360,7 +360,7 @@ function createBall(isMobile) {
 function addFesta(scene, model, isMobile) {
     const group = new THREE.Group();
     group.name = 'festa';
-    group.add(...createBunting(), ...createMurals(model), ...createStreetArt(), ...createGoalNet(), createBall(isMobile));
+    group.add(...createBunting(), ...createMurals(model), ...createStreetArt(), ...createChildMural(), ...createGoalNet(), createBall(isMobile));
     scene.add(group);
     return { group };
 }

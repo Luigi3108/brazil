@@ -303,3 +303,76 @@ function createStreetArt() {
         return mesh;
     });
 }
+
+// Il bambino davanti alla bandiera: riempie la facciata verde e prosegue attorno all'angolo.
+// La tela è la parete srotolata: parete rientrante, fianco, facciata (misure in metri).
+const CHILD_MURAL = { left: -4.86, corner: -2.93, right: -0.87, backZ: -4.703, frontZ: -3.692, bottom: 0.55, top: 2.32, rib: 0.21 };
+
+function createChildMural() {
+    const photo = favelaTextures.murale_bambino, M = CHILD_MURAL;
+    if (!photo) return [];
+    const back = M.corner - M.left, side = M.frontZ - M.backZ, front = M.right - M.corner;
+    const total = back + side + front, height = M.top - M.bottom, w = 2048, h = Math.round(w * height / total), px = w / total;
+    const map = festaCanvas(w, h, g => {
+        const rnd = sceneryRandom(77), start = (back + side) * px;
+        g.fillStyle = '#1d5a45'; g.fillRect(0, 0, w, h);
+        // Il rombo giallo della bandiera finisce a punta sul fianco
+        artPoly(g, '#d69a32', [[start + 4, h * 0.02], [start + 4, h * 0.94], [start - side * px * 0.92, h * 0.5]]);
+        // Scarabocchi, schizzi e colature nello stile dell'opera
+        const inks = ['#3f9c86', '#d8c670', '#2b57b8', '#5fb59a', '#1b2f7c', '#8d5a2a'];
+        g.lineCap = g.lineJoin = 'round';
+        for (let i = 0; i < 74; i++) {
+            const color = inks[Math.floor(rnd() * inks.length)];
+            let x = rnd() * start, y = rnd() * h;
+            g.strokeStyle = g.fillStyle = color;
+            g.globalAlpha = 0.75 + rnd() * 0.25;
+            g.lineWidth = 1.5 + rnd() * 3;
+            g.beginPath(); g.moveTo(x, y);
+            const turn = rnd() * 6.3, zig = rnd() < 0.6;
+            for (let k = 0; k < 5 + rnd() * 9; k++) {
+                const a = turn + (zig ? (k % 2 ? 1.2 : -1.1) : k * 0.6), s = 10 + rnd() * 34;
+                x += Math.cos(a) * s; y += Math.sin(a) * s;
+                if (zig) g.lineTo(x, y); else g.quadraticCurveTo(x + rnd() * 20, y - rnd() * 20, x, y);
+            }
+            g.stroke();
+            if (i % 2) {
+                g.beginPath(); g.ellipse(x, y, 6 + rnd() * 13, 6 + rnd() * 11, rnd() * 3, 0, 7); g.fill();
+                g.fillRect(x - 1.5, y, 3, 14 + rnd() * 34);
+            }
+        }
+        g.globalAlpha = 1;
+        g.drawImage(photo.image, start, 0, w - start, h);
+        // Doghe della lamiera sotto la vernice
+        const rib = M.rib * px;
+        for (let y = 0; y < h; y += rib) {
+            const shade = g.createLinearGradient(0, y, 0, y + rib);
+            shade.addColorStop(0, 'rgba(0,0,0,0.42)'); shade.addColorStop(0.14, 'rgba(0,0,0,0.05)');
+            shade.addColorStop(0.4, 'rgba(255,255,255,0.09)'); shade.addColorStop(1, 'rgba(0,0,0,0.14)');
+            g.fillStyle = shade; g.fillRect(0, y, w, rib);
+        }
+        // Polvere e ruggine che scendono dal tetto e salgono dal basso
+        [[0, h * 0.22], [h, h * 0.8]].forEach(([from, to]) => {
+            const dirt = g.createLinearGradient(0, from, 0, to);
+            dirt.addColorStop(0, 'rgba(70,48,28,0.38)'); dirt.addColorStop(1, 'rgba(70,48,28,0)');
+            g.fillStyle = dirt; g.fillRect(0, 0, w, h);
+        });
+        for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(74,44,22,${0.08 + rnd() * 0.16})`; g.fillRect(rnd() * w, 0, 2 + rnd() * 5, h * (0.08 + rnd() * 0.3)); }
+    });
+    // Tre pannelli: [x, z, posizione sulla tela, altezza del bordo sotto il tetto]
+    const slope = x => 2.095 + 0.17 * (x + 4.3), geo = new THREE.BufferGeometry(), position = [], normal = [], uv = [];
+    const panel = (a, b, n) => {
+        const corner = ([x, z, u, top], high) => { const y = high ? top : M.bottom; position.push(x, y, z); normal.push(...n); uv.push(u / total, (y - M.bottom) / height); };
+        [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]].forEach(([p, high]) => corner(p, high));
+    };
+    panel([M.left, M.backZ, 0, slope(M.left)], [M.corner, M.backZ, back, slope(M.corner) - 0.02], [0, 0, 1]);
+    panel([M.corner - 0.008, M.backZ, back, slope(M.corner) - 0.02], [M.corner - 0.008, M.frontZ, back + side, M.top - 0.02], [-1, 0, 0]);
+    panel([M.corner - 0.008, M.frontZ, back + side, M.top - 0.02], [M.right, M.frontZ, total, M.top], [0, 0, 1]);
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, color: 0x8c8c8c, side: THREE.DoubleSide }));
+    map.anisotropy = 8;
+    mesh.receiveShadow = true;
+    mesh.name = 'murale-bambino';
+    return [mesh];
+}

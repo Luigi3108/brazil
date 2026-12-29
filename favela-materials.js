@@ -41,7 +41,7 @@ const favelaTextures = {};
 
 // Carica le texture; se una manca il sito parte comunque
 function loadFavelaTextures() {
-    const files = new Set(['sporco', 'cielo', 'cielo_alto', 'strada']);
+    const files = new Set(['sporco', 'cielo', 'cielo_alto', 'strada', 'murale_bambino']);
     Object.values(FAVELA_LOOK).forEach(l => {
         files.add(l.map);
         if (l.normal) files.add(l.normal);
