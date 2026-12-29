@@ -29,11 +29,17 @@ while ($listener.IsListening) {
         if ($path -eq "/") {
             $path = "/index.html"
         }
+
+        if ($path -eq "/favicon.ico") {
+            $response.StatusCode = 204
+            $response.ContentLength64 = 0
+            continue
+        }
         
         # Build absolute file path and verify it is safe (inside workspace)
         $filePath = [System.IO.Path]::GetFullPath((Join-Path $workspace $path.Substring(1)))
         
-        if ($filePath.StartsWith($workspace) -and (Test-Path $filePath -PathType Leaf)) {
+        if ($filePath.StartsWith($workspace, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path $filePath -PathType Leaf)) {
             $ext = [System.IO.Path]::GetExtension($filePath).ToLower()
             
             # Set appropriate content type
@@ -45,6 +51,7 @@ while ($listener.IsListening) {
                 ".jpeg" { $response.ContentType = "image/jpeg" }
                 ".png"  { $response.ContentType = "image/png" }
                 ".svg"  { $response.ContentType = "image/svg+xml" }
+                ".glb"  { $response.ContentType = "model/gltf-binary" }
                 default { $response.ContentType = "application/octet-stream" }
             }
             
@@ -57,7 +64,7 @@ while ($listener.IsListening) {
                 $response.Headers.Add("Expires", "0")
             }
 
-            # Stream the file content to prevent memory issues with large files (e.g. 1GB+ GLB)
+            # Stream the file content to prevent memory issues with large files
             $fileInfo = Get-Item $filePath
             $response.ContentLength64 = $fileInfo.Length
             $fileStream = [System.IO.File]::OpenRead($filePath)
@@ -73,9 +80,11 @@ while ($listener.IsListening) {
             $response.ContentLength64 = $errBytes.Length
             $response.OutputStream.Write($errBytes, 0, $errBytes.Length)
         }
-        
-        $response.Close()
     } catch {
-        # Handle exceptions gracefully
+        Write-Host "Server request error: $($_.Exception.Message)" -ForegroundColor Red
+    } finally {
+        if ($response) {
+            try { $response.Close() } catch {}
+        }
     }
 }

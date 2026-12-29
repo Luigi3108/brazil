@@ -150,8 +150,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
     init3D();
     loadAssets().then(() => {
-        setupSceneObjects();
-        setupInteractiveUI();
+        try {
+            setupSceneObjects();
+            setupInteractiveUI();
+        } catch (err) {
+            console.error('Error during scene setup:', err);
+        }
 
         // Fade out and hide the loading overlay
         const loader = document.getElementById('loader-overlay');
@@ -163,6 +167,15 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         animate(0);
+    }).catch((err) => {
+        console.error('Error loading assets:', err);
+        const loader = document.getElementById('loader-overlay');
+        if (loader) {
+            loader.classList.add('loaded');
+            setTimeout(() => {
+                loader.style.display = 'none';
+            }, 800);
+        }
     });
 });
 
@@ -235,17 +248,18 @@ function loadAssets() {
         dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.3/');
         gltfLoader.setDRACOLoader(dracoLoader);
 
-        // 1. Load the 3D Favela GLB Model
-        gltfLoader.load('fAVELASMOOTH.glb', (gltf) => {
+        // 1. Load the optimized web-ready 3D Favela GLB Model (original fAVELASMOOTH.glb kept intact)
+        gltfLoader.load('favela_web.glb', (gltf) => {
             favelaModel = gltf.scene;
+            updateLoadingProgress(100);
             onAssetLoaded();
         }, (xhr) => {
             let percent = 0;
             if (xhr.total) {
                 percent = Math.round((xhr.loaded / xhr.total) * 100);
             } else {
-                // Fallback estimate based on 944MB size
-                percent = Math.min(Math.round((xhr.loaded / 990142464) * 100), 99);
+                // Fallback estimate based on ~8.2MB optimized GLB size
+                percent = Math.min(Math.round((xhr.loaded / 8598892) * 100), 99);
             }
             updateLoadingProgress(percent);
         }, (error) => {
@@ -255,8 +269,12 @@ function loadAssets() {
 
         // 2. Load the cropped jersey source image
         jerseySourceImage = new Image();
-        jerseySourceImage.src = 'Senza titolo-1.png';
         jerseySourceImage.onload = onAssetLoaded;
+        jerseySourceImage.onerror = () => {
+            console.error('Error loading cropped jersey image');
+            onAssetLoaded();
+        };
+        jerseySourceImage.src = 'Senza titolo-1.png';
 
         // 3. Load the 3D T-shirt GLB Model (Skipped since it is unused/hidden in the scene)
         onAssetLoaded();
@@ -326,6 +344,10 @@ function loadAssets() {
 // Extract Jersey from original image and paint player numbers dynamically
 function generatePlayerTextures() {
     // 1. Create a temporary canvas to mask out the white background in Senza titolo-1.png
+    if (!jerseySourceImage || !jerseySourceImage.naturalWidth) {
+        console.warn('Skipping jersey texture generation: source image not loaded');
+        return;
+    }
     const tempCanvas = document.createElement('canvas');
     const tempCtx = tempCanvas.getContext('2d');
     tempCanvas.width = jerseySourceImage.width;
