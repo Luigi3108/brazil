@@ -35,24 +35,28 @@ const FAVELA_LOOK = {
 const FAVELA_PITCH = { minX: -7.1, maxX: 5.2, minZ: -1.8, maxZ: 13.4, floorY: -5.6 };
 
 // Da aumentare quando si rigenera una texture, così il browser non usa quella vecchia
-const FAVELA_TEXTURE_VERSION = 4;
+const FAVELA_TEXTURE_VERSION = 5;
 
 const favelaTextures = {};
 
 // Carica le texture; se una manca il sito parte comunque
 function loadFavelaTextures() {
     const files = new Set(['sporco', 'cielo', 'cielo_alto', 'strada', 'murale_bambino']);
+    const phone = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent); // sui telefoni il rilievo non si usa
     Object.values(FAVELA_LOOK).forEach(l => {
         files.add(l.map);
-        if (l.normal) files.add(l.normal);
+        if (l.normal && !phone) files.add(l.normal);
     });
     files.add('nuvole');
     const loader = new THREE.TextureLoader();
     return Promise.all([...files].map(name => new Promise(resolve => {
-        loader.load(`textures/${name}.${name === 'nuvole' ? 'png' : 'jpg'}?v=${FAVELA_TEXTURE_VERSION}`, tex => {
+        loader.load(`textures/${name}.webp?v=${FAVELA_TEXTURE_VERSION}`, async tex => {
             tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
             tex.anisotropy = 8;
             favelaTextures[name] = tex;
+            // Pronta sulla scheda grafica già durante il caricamento (le ultime due vengono copiate altrove)
+            try { await tex.image.decode(); } catch (e) { /* si decodifica al primo uso */ }
+            if (name !== 'nuvole' && name !== 'murale_bambino') renderer.initTexture(tex);
             resolve();
         }, undefined, () => {
             console.error('Texture della favela non trovata:', name);
@@ -348,6 +352,38 @@ function applyFavelaMaterials(model, isMobile) {
     });
 
     return [...kept];
+}
+
+// La favela non si muove: via i pezzi vuoti e i calcoli ripetuti a ogni fotogramma.
+// Sul computer i muri vengono prima "misurati" senza colore: così non si colorano i punti nascosti dietro altri muri.
+function settleFavela(model, isMobile) {
+    const empty = [];
+    model.traverse(o => { if (o.type === 'Object3D' && !o.children.length) empty.push(o); });
+    empty.forEach(o => { while (o !== model && o.type === 'Object3D' && !o.children.length) { const up = o.parent; up.remove(o); o = up; } });
+    model.updateMatrixWorld(true);
+    model.traverse(o => { o.matrixAutoUpdate = false; });
+    if (isMobile) return; // le schede dei telefoni lo fanno già da sole
+
+    const walls = [];
+    model.traverse(o => {
+        const m = o.material;
+        if (o.isMesh && /^(favela|sfondo)-/.test(o.name) && !m.transparent && !m.alphaTest && !m.isShaderMaterial && o.matrixWorld.equals(model.matrixWorld)) walls.push(o);
+    });
+    const count = walls.reduce((sum, o) => sum + o.geometry.attributes.position.count, 0), position = new Float32Array(count * 3);
+    let at = 0;
+    walls.forEach(o => {
+        const g = o.geometry;
+        if (g.index) throw new Error('Geometria non prevista: ' + o.name);
+        position.set(g.attributes.position.array, at);
+        at += g.attributes.position.array.length;
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    const depth = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    depth.name = 'profondita';
+    depth.renderOrder = -1;
+    depth.matrixAutoUpdate = false;
+    model.add(depth);
 }
 
 // Finestre, antenne, pali e porta: niente effetto metallo nero/dorato

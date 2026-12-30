@@ -12,13 +12,32 @@
     <meta property="og:description" content="Esplora in 3D le favelas e le maglie storiche della Seleção.">
     <link rel="icon" type="image/png" href="Brazilian_Football_Confederation_logo.svg.png">
     <link rel="preload" as="image" href="Brazilian_Football_Confederation_logo.svg.png">
+    <link rel="preload" as="fetch" href="favela_web.glb.gz?v=3" crossorigin>
     <!-- Google Fonts for premium typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=6.4">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=9.1">
 </head>
 <body>
+    <!-- Icone del sito: tratto tondo con un riempimento leggero, prendono il colore del testo -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="icon-cart" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" stroke="none" d="M6.3 8h14.2l-1.7 6.7a1.5 1.5 0 0 1-1.5 1.1H8.6z"/><path d="M2.5 4h1.6a1.4 1.4 0 0 1 1.4 1.1l2.1 9.5a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle fill="currentColor" stroke="none" cx="13.4" cy="4.2" r="2.3"/><circle fill="currentColor" stroke="none" cx="9.6" cy="19.6" r="1.5"/><circle fill="currentColor" stroke="none" cx="16.8" cy="19.6" r="1.5"/></symbol>
+        <symbol id="icon-truck" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" stroke="none" d="M2.5 6.5A1.5 1.5 0 0 1 4 5h8.5A1.5 1.5 0 0 1 14 6.5V17H2.5z"/><path d="M4.7 17H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5h8.5A1.5 1.5 0 0 1 14 6.5V17H9.3M14 9h3.2a1.5 1.5 0 0 1 1.2.6l2.8 3.6a1.5 1.5 0 0 1 .3.9v1.4A1.5 1.5 0 0 1 20 17h-.4M15 17h-1"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17.3" cy="17.4" r="2.2"/></symbol>
+        <symbol id="icon-card" viewBox="0 0 24 24"><rect fill="currentColor" fill-opacity=".22" stroke="none" x="2.5" y="5" width="19" height="14" rx="2.5"/><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path fill="currentColor" stroke="none" d="M2.5 8.3h19v2.9h-19z"/><path d="M6 15.2h3.6M15.6 15.2H18"/></symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24"><path d="M4.8 12.8l4.7 4.7L19.4 7.3"/></symbol>
+        <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+        <symbol id="icon-trash" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" stroke="none" d="M6.3 7h11.4l-.8 11.6a1.5 1.5 0 0 1-1.5 1.4H8.6a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M4.3 7h15.4M9.3 7V5.3A1.3 1.3 0 0 1 10.6 4h2.8a1.3 1.3 0 0 1 1.3 1.3V7M6.3 7l.8 11.6A1.5 1.5 0 0 0 8.6 20h6.8a1.5 1.5 0 0 0 1.5-1.4L17.7 7M10.3 10.8v5.4M13.7 10.8v5.4"/></symbol>
+        <symbol id="icon-tag" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" stroke="none" d="M12.6 3.5H19A1.5 1.5 0 0 1 20.5 5v6.4a1.5 1.5 0 0 1-.4 1l-7.6 7.7a1.5 1.5 0 0 1-2.1 0L3.9 13.6a1.5 1.5 0 0 1 0-2.1l7.6-7.6a1.5 1.5 0 0 1 1.1-.4z"/><path d="M12.6 3.5H19A1.5 1.5 0 0 1 20.5 5v6.4a1.5 1.5 0 0 1-.4 1l-7.6 7.7a1.5 1.5 0 0 1-2.1 0L3.9 13.6a1.5 1.5 0 0 1 0-2.1l7.6-7.6a1.5 1.5 0 0 1 1.1-.4zM8.6 12.2l3.2 3.2"/><circle fill="currentColor" stroke="none" cx="16.1" cy="7.9" r="1.4"/></symbol>
+        <symbol id="icon-empty" viewBox="0 0 78 64"><path fill="currentColor" fill-opacity=".16" stroke="none" d="M15 21h37.5l-4.7 19a4 4 0 0 1-3.9 3h-21a4 4 0 0 1-3.9-3z"/><path d="M4 12h5.6a3.5 3.5 0 0 1 3.4 2.7L19 40a4 4 0 0 0 3.9 3h21a4 4 0 0 0 3.9-3l4.7-19H14.5"/><path stroke-width="1.6" d="M25.5 21.5l1.8 21M33.7 21.5v21M42 21.5l-1.8 21M17 32h32.3"/><circle cx="25" cy="51.5" r="3.5"/><circle cx="41" cy="51.5" r="3.5"/><circle cx="66" cy="46" r="9"/><path fill="currentColor" stroke="none" d="M66 41.8l4 2.9-1.5 4.7h-5l-1.5-4.7z"/><path stroke-width="1.6" d="M66 42v-4.5M69.8 44.8l4.4-1.5M68.4 49.3l2.7 3.7M63.6 49.3L60.9 53M62.2 44.8l-4.4-1.5"/><path stroke-width="1.6" stroke-opacity=".45" d="M10 58.5h60"/></symbol>
+        <symbol id="icon-prev" viewBox="0 0 24 24"><path d="M14.6 5.5L8.1 12l6.5 6.5"/></symbol>
+        <symbol id="icon-next" viewBox="0 0 24 24"><path d="M9.4 5.5l6.5 6.5-6.5 6.5"/></symbol>
+        <symbol id="icon-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4a.8.8 0 0 0-1.2.7z"/></symbol>
+        <symbol id="icon-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7.8 5h1.4a1.3 1.3 0 0 1 1.3 1.3v11.4A1.3 1.3 0 0 1 9.2 19H7.8a1.3 1.3 0 0 1-1.3-1.3V6.3A1.3 1.3 0 0 1 7.8 5zM14.8 5h1.4a1.3 1.3 0 0 1 1.3 1.3v11.4a1.3 1.3 0 0 1-1.3 1.3h-1.4a1.3 1.3 0 0 1-1.3-1.3V6.3A1.3 1.3 0 0 1 14.8 5z"/></symbol>
+        <symbol id="icon-exit" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" stroke="none" d="M13.5 4H7a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 7 20h6.5z"/><path d="M13.5 8V5.5A1.5 1.5 0 0 0 12 4H7a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 7 20h5a1.5 1.5 0 0 0 1.5-1.5V16M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5"/></symbol>
+    </svg>
     <!-- Beautiful Loading Overlay -->
     <div id="loader-overlay" class="loader-overlay">
         <div class="loader-content">
@@ -60,9 +79,9 @@
     <!-- Content Overlays -->
     <main class="content-overlay">
         <!-- Interactive Left Info Panel -->
-        <div class="left-panel">
+        <div class="left-panel no-year">
             <!-- Ticker (Horizontal scrolling white text) -->
-            <div class="ticker-container">
+            <div class="ticker-container" aria-hidden="true">
                 <div class="ticker-wrapper" id="ticker-text-wrapper">
                     <div class="ticker-text" id="ticker-primary">BRAZIL</div>
                     <div class="ticker-text" id="ticker-secondary" aria-hidden="true">BRAZIL</div>
@@ -73,9 +92,9 @@
             <div class="year-container" aria-hidden="true">
                 <div class="year-window">
                     <div class="year-slider" id="year-slider">
-                        <div class="year-val green-text active">2002</div>
+                        <div class="year-val green-text active"></div>
                         <div class="year-val green-text">1958-70</div>
-                        <div class="year-val green-text">1998-06</div>
+                        <div class="year-val green-text">1994-06</div>
                         <div class="year-val green-text">2010-26</div>
                     </div>
                 </div>
@@ -83,17 +102,13 @@
 
             <!-- Semi-transparent Green Story Card -->
             <div class="story-card" id="story-card">
-                <h2 class="story-title" id="story-title">JOGA BONITO</h2>
-                <h3 class="story-subtitle" id="story-subtitle">La Stagione d'Oro del 2002</h3>
-                <div class="story-divider"></div>
-                <p class="story-content" id="story-content">
-                    Nel 2002 la Seleção incanta il mondo con il Joga Bonito. Ronaldo Nazário, reduce da infortuni devastanti, guida il Brasile alla conquista del quinto titolo mondiale a Yokohama, segnando una doppietta leggendaria in finale contro la Germania. Una redenzione calcistica eterna.
-                </p>
-                <button type="button" class="story-cta" id="story-cta">
-                    <span id="story-cta-label">Scegli la tua maglia</span>
+                <h2 class="story-title" id="story-title">Joga Bonito</h2>
+                <p class="story-content" id="story-content">C'è un Paese che ha fatto del pallone una forma d'arte. Il Brasile, dove il calcio nasce nelle strade, cresce tra i sogni e conquista il mondo. Da Pelé a Ronaldo, cinque Coppe del Mondo hanno scritto una storia fatta di genio, sacrificio e magia. Una storia che non si limita a vincere: lascia il segno.</p>
+                <p class="story-closing" id="story-closing"></p>
+                <button type="button" class="story-cta" id="story-cta" hidden>
+                    <span>Porta a casa la maglia</span>
                     <strong id="story-cta-price"></strong>
                 </button>
-                <div class="card-glow"></div>
             </div>
         </div>
     </main>
@@ -103,72 +118,52 @@
         <span class="mouse-icon">
             <span class="mouse-wheel"></span>
         </span>
-        <span class="scroll-instruction">SCORRI per ruotare e scoprire i dettagli</span>
+        <span class="scroll-instruction">Scorri per ruotare e scoprire i dettagli</span>
     </div>
 
     <!-- Right Interactive Panel for Jersey Details (hidden by default) -->
-    <div id="jersey-details-panel" class="jersey-details-panel" role="dialog" aria-labelledby="panel-jersey-title">
-        <button type="button" class="panel-close-btn" id="panel-close-btn" aria-label="Chiudi dettagli maglia">&times;</button>
-        <div class="panel-scroll-indicator">
-            <span class="mouse-icon">
-                <span class="mouse-wheel"></span>
-            </span>
-            <span class="scroll-instruction">SCORRI per ruotare e scoprire i dettagli</span>
-        </div>
-        <div class="panel-content-wrapper">
-            <!-- Scrollable Info Area -->
-            <div class="panel-info-scroll">
-                <h4 class="panel-tag">Edizione Storica</h4>
-                <h2 class="panel-jersey-title" id="panel-jersey-title">MAGLIA BRASILE</h2>
-                <div class="panel-divider"></div>
-                
-                <div class="panel-section">
-                    <h3>Dettagli Prodotto</h3>
-                    <p id="panel-jersey-desc">Riproduzione ufficiale della maglia indossata dai campioni della Seleção. Tessuto altamente traspirante con dettagli ricamati ad alta precisione.</p>
-                </div>
-
-                <div class="panel-section" style="margin-bottom: 5px;">
-                    <h3>Migliori Giocate</h3>
-                    <ul class="best-plays-list" id="panel-best-plays">
-                        <!-- Dinamicamente popolato da JS -->
-                    </ul>
+    <div id="jersey-details-panel" class="jersey-details-panel panel-info-scroll" role="dialog" aria-labelledby="panel-jersey-title">
+        <button type="button" class="panel-close-btn" id="panel-close-btn" aria-label="Chiudi dettagli maglia"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+        <!-- Scheda prodotto: titolo, dettagli, taglia e prezzo -->
+        <section class="panel-card product-card">
+            <h4 class="panel-tag">Edizione Storica</h4>
+            <h2 class="panel-jersey-title" id="panel-jersey-title">MAGLIA BRASILE</h2>
+            <p class="panel-desc" id="panel-jersey-desc">Riproduzione ufficiale della maglia indossata dai campioni della Seleção. Tessuto altamente traspirante con dettagli ricamati ad alta precisione.</p>
+            <div class="size-select-container">
+                <span class="price-label">Taglia</span>
+                <div class="size-selector" id="panel-size-selector" role="group" aria-label="Taglia">
+                    <button type="button" class="size-btn" data-size="S">S</button>
+                    <button type="button" class="size-btn active" data-size="M">M</button>
+                    <button type="button" class="size-btn" data-size="L">L</button>
+                    <button type="button" class="size-btn" data-size="XL">XL</button>
                 </div>
             </div>
-
-            <!-- Sticky Bottom Purchase Card -->
-            <div class="panel-price-buy">
-                <div class="purchase-row-top">
-                    <div class="size-select-container">
-                        <span class="price-label">Seleziona Taglia</span>
-                        <div class="size-selector" id="panel-size-selector" role="group" aria-label="Taglia">
-                            <button type="button" class="size-btn" data-size="S">S</button>
-                            <button type="button" class="size-btn active" data-size="M">M</button>
-                            <button type="button" class="size-btn" data-size="L">L</button>
-                            <button type="button" class="size-btn" data-size="XL">XL</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="purchase-row-bottom">
-                    <div class="price-container">
-                        <span class="price-label">Prezzo</span>
-                        <span class="price-value" id="panel-price">€120,00</span>
-                    </div>
-                    <button type="button" class="buy-button" id="buy-button">
-                        <span>ACQUISTA ORA</span>
-                        <div class="buy-glow"></div>
-                    </button>
-                </div>
+            <div class="purchase-row-bottom">
+                <span class="price-value" id="panel-price">€120,00</span>
+                <button type="button" class="buy-button" id="buy-button">
+                    <span>Acquista ora</span>
+                    <div class="buy-glow"></div>
+                </button>
             </div>
-        </div>
+        </section>
+
+        <!-- Scheda delle migliori giocate -->
+        <section class="panel-card plays-card">
+            <div class="plays-head">
+                <h3>Migliori giocate</h3>
+                <div class="play-steps" id="panel-play-steps"></div>
+            </div>
+            <div class="best-plays" id="panel-best-plays" role="group" aria-roledescription="carosello" aria-label="Migliori giocate"></div>
+        </section>
     </div>
 
     <!-- Bottom Navigation Menu -->
     <nav class="bottom-menu-container" aria-label="Sezioni">
         <div class="menu-items-wrapper">
-            <button type="button" class="menu-item active" data-slide="0" data-player="favelas">FAVELAS</button>
-            <button type="button" class="menu-item" data-slide="1" data-player="pele">PELÉ</button>
-            <button type="button" class="menu-item" data-slide="2" data-player="ronaldo">RONALDO</button>
-            <button type="button" class="menu-item" data-slide="3" data-player="neymar">NEYMAR</button>
+            <button type="button" class="menu-item active" data-slide="0" data-player="favelas">Favelas</button>
+            <button type="button" class="menu-item" data-slide="1" data-player="pele">Pelé</button>
+            <button type="button" class="menu-item" data-slide="2" data-player="ronaldo">Ronaldo</button>
+            <button type="button" class="menu-item" data-slide="3" data-player="neymar">Neymar</button>
             <!-- Sliding active indicator line -->
             <div class="menu-indicator" id="menu-indicator"></div>
         </div>
@@ -177,8 +172,8 @@
     <!-- Quiz Modal Overlay -->
     <div id="quiz-modal" class="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
         <div class="quiz-content">
-            <button type="button" class="quiz-close-btn" id="quiz-close-btn" aria-label="Chiudi quiz">&times;</button>
-            <h2 class="quiz-title" id="quiz-title">SFIDA JOGA BONITO</h2>
+            <button type="button" class="quiz-close-btn" id="quiz-close-btn" aria-label="Chiudi quiz"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+            <h2 class="quiz-title" id="quiz-title">Sfida Joga Bonito</h2>
             <p class="quiz-intro">Rispondi correttamente alla domanda sulla Seleção per sbloccare uno sconto del 10% sul tuo acquisto!</p>
             <div class="quiz-question-box">
                 <p id="quiz-question" class="quiz-question"></p>
@@ -190,42 +185,36 @@
 
     <!-- Floating Cart Button -->
     <button type="button" id="cart-floating-btn" class="cart-floating-btn" aria-label="Apri o chiudi il carrello">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cart-icon" aria-hidden="true">
-            <circle cx="9" cy="21" r="1"></circle>
-            <circle cx="20" cy="21" r="1"></circle>
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-        </svg>
+        <svg class="icon cart-icon" aria-hidden="true"><use href="#icon-cart"/></svg>
         <span id="cart-badge" class="cart-badge">0</span>
     </button>
 
     <!-- Cart and Checkout Sidebar Panel -->
     <div id="cart-checkout-panel" class="cart-checkout-panel" role="dialog" aria-label="Carrello e pagamento (demo)">
-        <button type="button" class="cart-close-btn" id="cart-close-btn" aria-label="Chiudi carrello">&times;</button>
+        <button type="button" class="cart-close-btn" id="cart-close-btn" aria-label="Chiudi carrello"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
         
         <!-- Steps Header -->
         <div class="checkout-steps">
             <div class="step active" id="step-dot-1" data-step="1">
-                <span class="step-num">1</span>
+                <span class="step-num"><svg class="icon" aria-hidden="true"><use href="#icon-cart"/></svg></span>
                 <span class="step-label">Carrello</span>
             </div>
             <div class="step-line" id="step-line-1"></div>
             <div class="step" id="step-dot-2" data-step="2">
-                <span class="step-num">2</span>
+                <span class="step-num"><svg class="icon" aria-hidden="true"><use href="#icon-truck"/></svg></span>
                 <span class="step-label">Spedizione</span>
             </div>
             <div class="step-line" id="step-line-2"></div>
             <div class="step" id="step-dot-3" data-step="3">
-                <span class="step-num">3</span>
+                <span class="step-num"><svg class="icon" aria-hidden="true"><use href="#icon-card"/></svg></span>
                 <span class="step-label">Pagamento</span>
             </div>
             <div class="step-line" id="step-line-3"></div>
             <div class="step" id="step-dot-4" data-step="4">
-                <span class="step-num">4</span>
+                <span class="step-num"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg></span>
                 <span class="step-label">Conferma</span>
             </div>
         </div>
-
-        <div class="panel-divider" style="margin: 15px 0 20px 0;"></div>
 
         <!-- Checkout Dynamic Content Area -->
         <div class="checkout-content-scroll" id="checkout-content-scroll">
@@ -234,13 +223,15 @@
                 <div class="cart-items-list" id="cart-items-list">
                     <!-- Dinamicamente popolato da JS -->
                 </div>
-                <div class="cart-totals-box" id="cart-totals-box">
-                    <!-- Dinamicamente popolato da JS -->
+                <div class="cart-foot">
+                    <div class="cart-totals-box" id="cart-totals-box">
+                        <!-- Dinamicamente popolato da JS -->
+                    </div>
+                    <button type="button" class="checkout-next-btn" id="to-shipping-btn">
+                        <span>Procedi all'acquisto</span>
+                        <div class="buy-glow"></div>
+                    </button>
                 </div>
-                <button type="button" class="checkout-next-btn" id="to-shipping-btn">
-                    <span>PROCEDI ALL'ACQUISTO</span>
-                    <div class="buy-glow"></div>
-                </button>
             </div>
 
             <!-- Step 2: Shipping Form -->
@@ -281,9 +272,9 @@
                     </div>
                 </form>
                 <div class="checkout-actions">
-                    <button type="button" class="checkout-back-btn" id="back-to-cart-btn">INDIETRO</button>
+                    <button type="button" class="checkout-back-btn" id="back-to-cart-btn">Indietro</button>
                     <button type="button" class="checkout-next-btn" id="to-payment-btn">
-                        <span>PROCEDI AL PAGAMENTO</span>
+                        <span>Procedi al pagamento</span>
                         <div class="buy-glow"></div>
                     </button>
                 </div>
@@ -298,8 +289,7 @@
                 <div class="credit-card-wrapper">
                     <div class="credit-card" id="credit-card-visual">
                         <div class="card-side card-front">
-                            <div class="card-chip"></div>
-                            <div class="card-logo" id="card-logo-visual">VISA</div>
+                            <div class="card-bank">Banco Joga Bonito</div>
                             <div class="card-number-display" id="card-num-display">•••• •••• •••• ••••</div>
                             <div class="card-info-row">
                                 <div class="card-holder-col">
@@ -313,11 +303,7 @@
                             </div>
                         </div>
                         <div class="card-side card-back">
-                            <div class="card-magnetic-bar"></div>
-                            <div class="card-signature-box">
-                                <span class="card-lbl" style="color: rgba(255, 255, 255, 0.7); margin-bottom: 2px;">CVV</span>
-                                <div class="card-cvv-display" id="card-cvv-display">•••</div>
-                            </div>
+                            <div class="card-cvv-display" id="card-cvv-display">•••</div>
                         </div>
                     </div>
                 </div>
@@ -348,9 +334,9 @@
                 </div>
 
                 <div class="checkout-actions">
-                    <button type="button" class="checkout-back-btn" id="back-to-shipping-btn">INDIETRO</button>
+                    <button type="button" class="checkout-back-btn" id="back-to-shipping-btn">Indietro</button>
                     <button type="button" class="checkout-next-btn" id="place-order-btn">
-                        <span>CONFERMA ORDINE</span>
+                        <span>Conferma ordine</span>
                         <div class="buy-glow"></div>
                     </button>
                 </div>
@@ -370,7 +356,7 @@
                     <!-- Dinamicamente popolato da JS -->
                 </div>
                 <button type="button" class="checkout-next-btn" id="close-success-btn">
-                    <span>CONTINUA LO SHOPPING</span>
+                    <span>Continua lo shopping</span>
                     <div class="buy-glow"></div>
                 </button>
             </div>
@@ -385,15 +371,20 @@
     <!-- GSAP CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <!-- Custom JS -->
-    <script src="favela-interni.js?v=2.6"></script>
-    <script src="favela-materials.js?v=5.2"></script>
-    <script src="favela-scenery.js?v=4.0"></script>
-    <script src="favela-sky.js?v=1.0"></script>
+    <script src="caricamento.js?v=1.1"></script>
+    <script src="favela-interni.js?v=2.9"></script>
+    <script src="favela-materials.js?v=5.4"></script>
+    <script src="favela-scenery.js?v=4.1"></script>
+    <script src="favela-sky.js?v=1.1"></script>
     <script src="favela-murales.js?v=1.3"></script>
     <script src="favela-festa.js?v=4.2"></script>
-    <script src="favela-stanza.js?v=2.1"></script>
-    <script src="maglie.js?v=4.1"></script>
-    <script src="foglietto.js?v=1.1"></script>
-    <script src="main.js?v=8.3"></script>
+    <script src="favela-stanza.js?v=3.7"></script>
+    <script src="maglie.js?v=4.3"></script>
+    <script src="foglietto.js?v=2.3"></script>
+    <script src="carrello.js?v=2.5"></script>
+    <script src="giocate.js?v=3.4"></script>
+    <script src="carta.js?v=1.2"></script>
+    <script src="coriandoli.js?v=1.1"></script>
+    <script src="main.js?v=9.4"></script>
 </body>
 </html>

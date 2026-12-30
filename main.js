@@ -5,10 +5,8 @@
 const SLIDES_DATA = [
     {
         name: "BRAZIL",
-        year: "2002",
-        title: "JOGA BONITO",
-        subtitle: "La Stagione d'Oro del 2002",
-        content: "Nel 2002 la Seleção incanta il mondo con il Joga Bonito. Ronaldo Nazário, reduce da infortuni devastanti, guida il Brasile alla conquista del quinto titolo mondiale a Yokohama, segnando una doppietta leggendaria in finale contro la Germania. Una redenzione calcistica eterna.",
+        title: "Joga Bonito",
+        content: "C'è un Paese che ha fatto del pallone una forma d'arte. Il Brasile, dove il calcio nasce nelle strade, cresce tra i sogni e conquista il mondo. Da Pelé a Ronaldo, cinque Coppe del Mondo hanno scritto una storia fatta di genio, sacrificio e magia. Una storia che non si limita a vincere: lascia il segno.",
         number: "10",
         color: "#FFDF00",
         accent: "#009B3A",
@@ -19,9 +17,8 @@ const SLIDES_DATA = [
     {
         name: "PELÉ",
         year: "1958-70",
-        title: "O REI",
-        subtitle: "Il Re del Calcio Mondiale",
-        content: "Edson Arantes do Nascimento, noto come Pelé. L'unico calciatore della storia ad aver vinto tre campionati del mondo (1958, 1962 e 1970). Ha reso il numero 10 un simbolo universale di classe e grandezza, segnando più di 1200 reti in carriera.",
+        content: "Prima di diventare leggenda, era un ragazzo di Três Corações con un pallone tra i piedi e il mondo davanti. Pelé ha conquistato tre Coppe del Mondo, trasformando il talento in storia e il numero 10 in un simbolo eterno. Non ha soltanto cambiato il calcio: ha insegnato al mondo a sognarlo.",
+        closing: "L'uomo che ha reso eterno il numero 10.",
         number: "10",
         color: "#FFDF00",
         accent: "#009B3A",
@@ -31,10 +28,8 @@ const SLIDES_DATA = [
     },
     {
         name: "RONALDO",
-        year: "1998-06",
-        title: "O FENÔMENO",
-        subtitle: "Il Centravanti Perfetto",
-        content: "Potenza devastante, velocità supersonica e una tecnica ultraterrena. Ronaldo Nazário de Lima ha ridefinito il ruolo di attaccante. Nel 2002 ha firmato la più grande redenzione dello sport, segnando 8 gol e trascinando la Seleção sul tetto del mondo dopo il dramma del 1998. Semplicemente, il Fenomeno.",
+        year: "1994-06",
+        content: "Dalla velocità devastante al pallone incollato ai piedi, Ronaldo Nazário era un fenomeno impossibile da fermare. Ha conquistato due Coppe del Mondo con il Brasile, nel 1994 e nel 2002, incantato il mondo con i suoi gol e superato infortuni che sembravano poter spegnere la sua carriera. Ma il Fenomeno è tornato, più forte di prima, scrivendo il suo nome nella storia del calcio. Il suo numero 9 non è mai stato soltanto un numero: è diventato leggenda.",
         number: "9",
         color: "#FFDF00",
         accent: "#C5A000",
@@ -45,9 +40,7 @@ const SLIDES_DATA = [
     {
         name: "NEYMAR JR",
         year: "2010-26",
-        title: "NEYMAR JR",
-        subtitle: "L'Ultimo Dribblatore",
-        content: "L'erede diretto dei grandi artisti del pallone brasiliani. Fantasia anarchica, accelerazioni brucianti e una capacità unica di saltare l'uomo. È diventato il miglior marcatore all-time nella storia della nazionale brasiliana superando la leggenda Pelé, portando l'oro olimpico a Rio 2016.",
+        content: "Cresciuto tra le strade di Santos, Neymar ha portato il calcio brasiliano in una nuova era. Dribbling impossibili, fantasia senza confini e una personalità capace di accendere gli stadi. Dal Santos al Barcellona, fino alla Seleção, ha fatto del numero 10 il palcoscenico della sua arte. A Rio 2016 ha coronato il sogno di un intero Paese, conquistando il primo oro olimpico del Brasile nel calcio.",
         number: "10",
         color: "#FFDF00",
         accent: "#00FFC2",
@@ -63,10 +56,11 @@ const SLIDES_DATA = [
 // file: modello GLB | slide: scheda collegata (1 Pelé, 2 Ronaldo, 3 Neymar) | x, y, z: posizione in metri
 // rotY: rotazione in radianti (il fronte deve guardare verso la camera iniziale: lo zoom si allinea da solo)
 // height: altezza in metri (null = dimensione originale del file)
+const JERSEY_SIZE = 0.88; // grandezza delle maglie: 1 = misura originale del modello
 const JERSEY_MODELS = [
-    { file: 'maglie/maglia_neymar.glb?v=8',  slide: 3, x: 5.05, y: 0.258, z: -2.32, rotY: -0.96, height: null }, // Neymar
-    { file: 'maglie/maglia_pele.glb?v=8',    slide: 1, x: 0.31, y: -0.866, z: -2.32, rotY: 0,  height: null }, // Pelé
-    { file: 'maglie/maglia_ronaldo.glb?v=8', slide: 2, x: 5.97, y: -0.346, z: 1.46,  rotY: -1.571, height: null }  // Ronaldo
+    { file: 'maglie/maglia_neymar.glb.gz?v=9',  slide: 3, x: 5.05, y: 0.258, z: -2.32, rotY: -0.96, height: null }, // Neymar
+    { file: 'maglie/maglia_pele.glb.gz?v=10',    slide: 1, x: 0.31, y: -0.866, z: -2.32, rotY: 0,  height: null, stiffCollar: true }, // Pelé
+    { file: 'maglie/maglia_ronaldo.glb.gz?v=9', slide: 2, x: 5.97, y: -0.346, z: 1.46,  rotY: -1.571, height: null }  // Ronaldo
 ];
 
 // Global State
@@ -114,7 +108,7 @@ const LOADER_TIPS = [
     "Ronaldo Nazário ha segnato 8 gol nel Mondiale 2002, guidando la nazionale alla vittoria.",
     "Il termine 'Joga Bonito' è stato reso famoso in tutto il mondo da una celebre campagna pubblicitaria nel 2006.",
     "Ronaldinho era noto per il suo sorriso in campo e le giocate di pura fantasia come l'elastico.",
-    "Neymar Jr ha superato Pelé diventando il miglior marcatore della storia della Seleção."
+    "Per la FIFA Neymar Jr ha superato Pelé come miglior marcatore della storia della Seleção."
 ];
 
 // Helper to update loading bar progress
@@ -145,10 +139,11 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     init3D();
-    loadAssets().then(() => {
+    loadAssets().then(async () => {
         try {
             setupSceneObjects();
             setupInteractiveUI();
+            await warmUpScene();
         } catch (err) {
             console.error('Error during scene setup:', err);
         }
@@ -241,6 +236,8 @@ function init3D() {
 
     renderer.setPixelRatio(getStartPixelRatio(isMobile));
 
+    renderer.debug.checkShaderErrors = false; // avvio più rapido; riattivarlo se si modificano gli shader
+
     // Resa cinematografica con colori più accesi (l'ACES da solo li spegne)
     THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
         'vec3 CustomToneMapping( vec3 color ) { return color; }',
@@ -279,26 +276,11 @@ function loadAssets() {
         // 0. Texture leggere della favela (vedi favela-materials.js)
         loadFavelaTextures().then(onAssetLoaded);
 
-        const gltfLoader = new THREE.GLTFLoader();
-
         // 1. Modello della favela
-        gltfLoader.load('favela_web.glb?v=2', (gltf) => {
+        loadModel('favela_web.glb.gz?v=3', part => updateLoadingProgress(Math.round(part * 100))).then(gltf => {
             favelaModel = gltf.scene;
             updateLoadingProgress(100);
-            onAssetLoaded();
-        }, (xhr) => {
-            let percent = 0;
-            if (xhr.total) {
-                percent = Math.round((xhr.loaded / xhr.total) * 100);
-            } else {
-                // Fallback estimate based on GLB size (2.4 MB)
-                percent = Math.min(Math.round((xhr.loaded / 2443036) * 100), 99);
-            }
-            updateLoadingProgress(percent);
-        }, (error) => {
-            console.error('Error loading favela GLB model:', error);
-            onAssetLoaded();
-        });
+        }).catch(error => console.error('Error loading favela GLB model:', error)).then(onAssetLoaded);
 
         // 2. Carica i modelli GLB delle maglie appese (vedi JERSEY_MODELS)
         let jerseysLoaded = 0;
@@ -309,7 +291,7 @@ function loadAssets() {
             }
         };
         const loadHangingJersey = (cfg, index) => {
-            gltfLoader.load(cfg.file, (gltf) => {
+            loadModel(cfg.file).then(gltf => {
                 const model = gltf.scene;
                 prepareWornShape(model);
 
@@ -343,14 +325,10 @@ function loadAssets() {
 
                 // Scala uniforme solo se è indicata un'altezza in metri
                 const scale = (cfg.height && size.y > 0) ? cfg.height / size.y : 1.0;
-                model.scale.setScalar(scale);
+                model.scale.setScalar(scale * JERSEY_SIZE);
 
                 hangingJerseys[index] = model;
-                onJerseyDone();
-            }, (xhr) => {}, (error) => {
-                console.error(`Error loading hanging jersey ${cfg.file}:`, error);
-                onJerseyDone();
-            });
+            }).catch(error => console.error(`Error loading hanging jersey ${cfg.file}:`, error)).then(onJerseyDone);
         };
 
         JERSEY_MODELS.forEach(loadHangingJersey);
@@ -572,8 +550,10 @@ function setupSceneObjects() {
         favelaSky = scenery.sky;
         skyClouds = scenery.clouds;
         festa = addFesta(scene, favelaModel, isMobile);
+        festa.group.add(createShopCart(isMobile));
         addSecretWindow(favelaModel);
         addDoor(favelaModel);
+        settleFavela(favelaModel, isMobile);
         favelaMaterials.push(...scenery.materials);
 
         console.log("Visual centered favela model radius:", radius);
@@ -597,10 +577,13 @@ function positionHangingJerseys() {
         const model = hangingJerseys[idx];
         if (!model) return;
 
-        model.position.set(cfg.x, cfg.y, cfg.z);
+        // Rimpicciolita, la maglia resta appesa alla stessa altezza
+        const tall = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
+        const y = cfg.y + tall * (1 / JERSEY_SIZE - 1) / 2;
+        model.position.set(cfg.x, y, cfg.z);
         model.rotation.set(0, cfg.rotY, 0);
         model.userData = {
-            baseY: cfg.y,
+            baseY: y,
             baseRotY: cfg.rotY
         };
         Object.assign(model.userData, computeJerseyFrame(model));
@@ -619,7 +602,7 @@ function positionHangingJerseys() {
             }
         });
 
-        model.userData.cloth = createJerseyCloth(model, idx + 1);
+        model.userData.cloth = createJerseyCloth(model, idx + 1, JERSEY_MODELS[idx].stiffCollar);
         scene.add(model.userData.cloth.pegs);
 
         scene.add(model);
@@ -695,6 +678,7 @@ function computeJerseyFrame(model) {
 // User Interface and Interactions setup
 function setupInteractiveUI() {
     setupSecretRoomControls();
+    fillTicker(SLIDES_DATA[0].name);
     const menuItems = document.querySelectorAll('.menu-item');
     updateMenuIndicator(menuItems[0]);
 
@@ -719,6 +703,7 @@ function setupInteractiveUI() {
         hoverMouse.set(mouseX, mouseY);
         hangingJerseys.forEach(jersey => jersey && jersey.visible && pokeCloth(jersey.userData.cloth, hoverMouse, camera, performance.now()));
         hoverRaycaster.setFromCamera(hoverMouse, camera);
+        shopCart.over = e.target === renderer.domElement && isRayOnShopCart(hoverRaycaster.ray);
 
         if (isZoomed || currentSlide !== 0) {
             // Dalla maglia di Neymar si vede la finestra della stanza del quadro
@@ -726,7 +711,7 @@ function setupInteractiveUI() {
             return;
         }
 
-        if (isRayOnPaper(hoverRaycaster.ray) || isRayOnSecretWindow(hoverRaycaster.ray)) {
+        if (shopCart.over || isRayOnPaper(hoverRaycaster.ray) || isRayOnSecretWindow(hoverRaycaster.ray)) {
             document.body.style.cursor = 'pointer';
             return;
         }
@@ -751,12 +736,23 @@ function setupInteractiveUI() {
             return;
         }
 
+        // Con il carrello aperto un clic fuori lo chiude e basta
+        if (document.body.classList.contains('cart-open')) {
+            toggleCartDrawer(false);
+            return;
+        }
+
         mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
 
         if (isRayOnPaper(raycaster.ray)) {
             showQuizModal();
+            return;
+        }
+
+        if (isRayOnShopCart(raycaster.ray)) {
+            document.getElementById('cart-floating-btn').click();
             return;
         }
 
@@ -925,34 +921,36 @@ function measureZoomLayout() {
         layout.cardX = -cardRight / (2 * w);
         layout.panelX = panelCover / (2 * w);
         layout.freeW = Math.max(0.3, Math.min(w - cardRight, w - panelCover) / w);
-        layout.freeH = 0.68;
+        layout.freeH = 0.6;
     } else if (w > 768) {
         layout.cardY = 0.12;
         layout.panelX = panelCover / (2 * w);
         layout.freeW = Math.max(0.35, (w - panelCover) / w);
-        layout.freeH = 0.55;
+        layout.freeH = 0.49;
     } else {
         // Su schermi stretti il pannello sta in basso: la maglia sale
-        layout.freeW = 0.74;
-        const freeTop = (h - 470) / h;
+        layout.freeW = 0.66;
+        const freeTop = (panel ? panel.offsetTop : h - 470) / h;
         layout.cardY = 0.12;
-        layout.panelY = 0.5 - Math.max(0.24, freeTop / 2);
-        layout.freeH = Math.max(0.34, Math.min(0.5, freeTop));
+        layout.panelY = 0.5 - freeTop / 2 - 0.015;
+        layout.freeH = 0.36;
+        layout.panelFreeH = freeTop * 0.8;
     }
     zoomLayout = layout;
 }
 
-function getOptimalZoomDistance(frame) {
+function getOptimalZoomDistance(frame, progress = 0) {
     if (!zoomLayout) measureZoomLayout();
     const aspect = window.innerWidth / window.innerHeight;
     const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
 
-    const distHeight = frame.height / (2 * tanHalfFov * zoomLayout.freeH);
+    const near = Math.min(1, progress / 0.4), { freeH, panelFreeH = freeH } = zoomLayout;
+    const distHeight = frame.height / (2 * tanHalfFov * (freeH + (panelFreeH - freeH) * near));
     const distWidth = frame.width / (2 * tanHalfFov * aspect * zoomLayout.freeW * 0.8);
     const dist = Math.max(distHeight, distWidth) + frame.depth / 2;
 
     // Limiti per non entrare nella maglia né finire dentro i palazzi
-    return Math.max(1.0, Math.min(3.4, dist));
+    return Math.max(1.0, Math.min(3.4 + 1.6 * near, dist));
 }
 
 // Metri di salita in base allo scroll: tutta la salita avviene nella prima parte
@@ -964,7 +962,7 @@ function getLift(progress) {
 // Posa frontale della maglia; progress (0-1) è il giro completo dello scroll
 function getZoomPose(jersey, progress, outPosition, outTarget) {
     const frame = jersey.userData;
-    const dist = getOptimalZoomDistance(frame);
+    const dist = getOptimalZoomDistance(frame, progress);
     // Prima si sale, poi si gira: così la camera non attraversa le case
     const turn = Math.max(0, (progress - 0.07) / 0.93);
     const angle = Math.atan2(frame.normal.z, frame.normal.x) + turn * Math.PI * 2;
@@ -1068,18 +1066,26 @@ function updateMenuIndicator(activeItem) {
     indicator.style.width = `${rect.width}px`;
 }
 
-// Pulsante della scheda: dalla storia alla maglia, dalla maglia all'acquisto
+// Pulsante della scheda: dalla maglia all'acquisto (nella home non c'è)
 function updateStoryCta(index) {
-    const label = document.getElementById('story-cta-label');
+    const button = document.getElementById('story-cta');
     const price = document.getElementById('story-cta-price');
     const jersey = JERSEY_DETAILS_DATA[index];
-    label.innerText = jersey ? 'Porta a casa la maglia' : 'Scegli la tua maglia';
-    price.innerText = jersey ? jersey.price : '';
+    button.hidden = !jersey;
+    price.innerText = !jersey ? '' : isDiscountApplied ? formatEuro(discounted(parseEuro(jersey.price))) : jersey.price;
 }
 
 function handleStoryCta() {
-    if (currentSlide === 0) triggerMenuClick(2);
-    else addScroll(1);
+    if (currentSlide !== 0) addScroll(1);
+}
+
+// Titolo che scorre: il nome si ripete, così il successivo entra prima che il precedente esca
+function fillTicker(name) {
+    ['ticker-primary', 'ticker-secondary'].forEach(id => {
+        const line = document.getElementById(id);
+        line.replaceChildren(...Array.from({ length: 4 }, () => Object.assign(document.createElement('span'), { innerText: name })));
+        line.style.animationDuration = `${4 + name.length * 3}s`; // stessa velocità per nomi lunghi e corti
+    });
 }
 
 function switchSlide(index) {
@@ -1103,26 +1109,23 @@ function switchSlide(index) {
 
     const storyCard = document.getElementById('story-card');
     const storyTitle = document.getElementById('story-title');
-    const storySubtitle = document.getElementById('story-subtitle');
+    const storyClosing = document.getElementById('story-closing');
     const storyContent = document.getElementById('story-content');
 
-    const tickerPrimary = document.getElementById('ticker-primary');
-    const tickerSecondary = document.getElementById('ticker-secondary');
     const yearSlider = document.getElementById('year-slider');
 
     gsap.timeline()
         .to(storyCard, { opacity: 0, y: 15, duration: 0.4, ease: "power2.in" })
         .to(windStrengthUniform, { value: nextData.windStrength, duration: 0.6 }, "<0.3")
         .call(() => {
-            storyTitle.innerText = nextData.title;
-            storySubtitle.innerText = nextData.subtitle;
+            storyTitle.innerText = nextData.title || '';
             storyContent.innerText = nextData.content;
+            storyClosing.innerText = nextData.closing || '';
+            storyCard.scrollTop = 0;
+            document.querySelector('.left-panel').classList.toggle('no-year', !nextData.year);
             updateStoryCta(index);
 
-            storyCard.style.borderColor = `rgba(${index === 1 ? '197, 160, 0' : index === 3 ? '0, 255, 194' : '0, 155, 58'}, 0.25)`;
-
-            tickerPrimary.innerText = nextData.name;
-            tickerSecondary.innerText = nextData.name;
+            fillTicker(nextData.name);
 
             gsap.to(yearSlider, { y: -index * 52, duration: 0.8, ease: "power3.inOut" });
 
@@ -1214,6 +1217,7 @@ function updateCameraRig(delta, time) {
 
 let lastTime = 0;
 let shadowWarmupFrames = 5;
+const clothView = new THREE.Frustum(), clothMatrix = new THREE.Matrix4(), clothSphere = new THREE.Sphere();
 function animate(currentTime) {
     requestAnimationFrame(animate);
 
@@ -1230,6 +1234,7 @@ function animate(currentTime) {
         renderSecretRoom(delta, currentTime * 0.001);
         return;
     }
+    clothView.setFromProjectionMatrix(clothMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     hangingJerseys.forEach((jersey) => {
         if (jersey && jersey.userData) {
             const time = currentTime * 0.001;
@@ -1244,12 +1249,16 @@ function animate(currentTime) {
             jersey.rotation.order = 'YXZ';
             jersey.rotation.z = fly * (0.09 + sway * 0.035 * Math.sin(time * 0.8));
             jersey.rotation.x = fly * (0.10 + sway * 0.03 * Math.sin(time * 0.6 + 1));
-            if (jersey.visible && jersey.userData.cloth) {
+            // Fuori dall'inquadratura il tessuto non si calcola
+            clothSphere.set(clothSphere.center.copy(jersey.userData.center), jersey.userData.height);
+            clothSphere.center.y += lift;
+            if (jersey.visible && jersey.userData.cloth && clothView.intersectsSphere(clothSphere)) {
                 updateJerseyCloth(jersey.userData.cloth, delta, time, calm ? 0.1 : windStrengthUniform.value, fly, lift);
             }
         }
     });
 
+    updateShopCart(delta, currentTime * 0.001);
     updatePaper(delta, currentSlide === 0 && !isZoomed, isQuizVisible());
 
     updateViewShift(delta);
@@ -1295,21 +1304,21 @@ function animate(currentTime) {
 const JERSEY_DETAILS_DATA = {
     1: { // Pelé
         title: "MAGLIA 1958 - O REI",
-        desc: "L'iconica maglia indossata da Edson Arantes do Nascimento nel suo primo trionfo mondiale. Design classico a girocollo in cotone pesante, stemma CBF vintage ricamato sul cuore.",
+        desc: "La maglia gialla del Mondiale 1958, il primo vinto dal Brasile, che un Pelé diciassettenne portò fino alla finale (quella si giocò in blu). Colletto verde, cotone pesante e stemma ricamato sul cuore.",
         plays: [
-            "<strong>Mondiale 1958:</strong> Doppietta storica in finale a soli 17 anni contro la Svezia.",
-            "<strong>Mondiale 1970:</strong> Colpo di testa imperioso per l'1-0 in finale contro l'Italia.",
-            "<strong>Gol Numero 1000:</strong> Calcio di rigore trasformato al Maracanã nel 1969 davanti a 65.000 tifosi."
+            { clip: 'sombrero', title: "Mondiale 1958:", text: "Doppietta storica in finale a soli 17 anni contro la Svezia." },
+            { clip: 'testa', title: "Mondiale 1970:", text: "Colpo di testa imperioso per l'1-0 in finale contro l'Italia." },
+            { clip: 'rigore', title: "Gol Numero 1000:", text: "Calcio di rigore trasformato al Maracanã nel 1969 davanti a 65.000 tifosi." }
         ],
         price: "€129,99"
     },
     2: { // Ronaldo
         title: "MAGLIA 2002 - FENÔMENO",
-        desc: "La leggendaria maglia della redenzione a Yokohama. Realizzata in tessuto tecnico microforato traspirante, colorazione giallo oro con accenti verdi sfumati sulle spalle.",
+        desc: "La leggendaria maglia della redenzione a Yokohama. Realizzata in tessuto tecnico microforato traspirante, giallo oro con inserti verdi su spalle e fianchi.",
         plays: [
-            "<strong>Mondiale 2002:</strong> Doppietta in finale contro la Germania per il quinto titolo mondiale.",
-            "<strong>Mondiale 1998:</strong> Corsa devastante e gol in semifinale contro l'Olanda.",
-            "<strong>Coppa America 1997:</strong> Pallonetto d'autore e dribbling secco contro la Bolivia."
+            { clip: 'ribattuta', title: "Mondiale 2002:", text: "Doppietta in finale contro la Germania per il quinto titolo mondiale." },
+            { clip: 'corsa', title: "Mondiale 1998:", text: "Corsa devastante e gol in semifinale contro l'Olanda." },
+            { clip: 'pallonetto', title: "Coppa America 1997:", text: "Pallonetto d'autore e dribbling secco contro la Bolivia." }
         ],
         price: "€119,99"
     },
@@ -1317,9 +1326,9 @@ const JERSEY_DETAILS_DATA = {
         title: "MAGLIA 2016 - RIO GOLD",
         desc: "La maglia che ha regalato al Brasile il primo storico oro olimpico al Maracanã. Fit moderno stretch, stemma ricamato con cinque stelle e filamenti dorati traspiranti.",
         plays: [
-            "<strong>Olimpiadi 2016:</strong> Punizione capolavoro e rigore decisivo per l'oro contro la Germania.",
-            "<strong>Mondiale 2022:</strong> Gol spettacolare nei supplementari contro la Croazia e aggancio a Pelé.",
-            "<strong>Confederations 2013:</strong> Volley sinistro fulmineo contro l'Italia a Salvador."
+            { clip: 'punizione', title: "Olimpiadi 2016:", text: "Punizione capolavoro e rigore decisivo per l'oro contro la Germania." },
+            { clip: 'triangolo', title: "Mondiale 2022:", text: "Gol spettacolare nei supplementari contro la Croazia e aggancio a Pelé." },
+            { clip: 'volley', title: "Confederations 2013:", text: "Volley sinistro fulmineo contro il Messico a Fortaleza." }
         ],
         price: "€89,99"
     }
@@ -1339,21 +1348,14 @@ function updateJerseyDetailsPanel(index) {
     
     if (panelPrice) {
         if (isDiscountApplied) {
-            const discountedPrice = formatEuro(parseFloat(data.price.replace('€', '').replace(',', '.')) * 0.9);
+            const discountedPrice = formatEuro(discounted(parseEuro(data.price)));
             panelPrice.innerHTML = `<span class="original-price">${data.price}</span> ${discountedPrice} <span class="discount-tag">-10%</span>`;
         } else {
             panelPrice.innerText = data.price;
         }
     }
 
-    if (panelPlays) {
-        panelPlays.innerHTML = '';
-        data.plays.forEach(play => {
-            const li = document.createElement('li');
-            li.innerHTML = play;
-            panelPlays.appendChild(li);
-        });
-    }
+    if (panelPlays) showPlays(panelPlays, data.plays);
 }
 
 // Porta la maglia in cielo e mostra i pannelli in base allo scroll
@@ -1379,22 +1381,16 @@ function updateParallaxAndBackground() {
     // 4. Zoom Scroll Indicator Overlay visibility
     const zoomIndicator = document.getElementById('zoom-scroll-indicator');
     if (zoomIndicator) {
-        zoomIndicator.classList.toggle('visible', zoomed && uiProgress < 0.1);
+        zoomIndicator.classList.toggle('visible', zoomed && uiProgress < (window.innerWidth > 1024 ? 0.6 : 0.1));
     }
 
     // 6. Update the Side Details Panel
     const panel = document.getElementById('jersey-details-panel');
     if (panel) {
-        if (uiProgress > 0.05) {
-            const shown = Math.min(1, uiProgress / 0.35); // leggibile appena si arriva tra le nuvole
-            panel.style.opacity = shown;
-            panel.style.transform = `translateX(${(1 - shown) * 50}px)`;
-            panel.style.pointerEvents = 'auto';
-        } else {
-            panel.style.opacity = 0;
-            panel.style.transform = 'translateX(50px)';
-            panel.style.pointerEvents = 'none';
-        }
+        // Le due schede entrano una dopo l'altra (i ritardi sono in style.css)
+        const shown = Math.max(0, Math.min(1, (uiProgress - 0.05) / 0.35));
+        panel.style.setProperty('--shown', shown);
+        panel.style.pointerEvents = shown > 0 ? 'auto' : 'none';
     }
 }
 
@@ -1404,7 +1400,7 @@ function updateParallaxAndBackground() {
 
 const QUIZ_QUESTIONS = [
     {
-        q: "Chi è il miglior marcatore all-time nella storia della nazionale brasiliana?",
+        q: "Secondo la FIFA, chi è il miglior marcatore nella storia della nazionale brasiliana?",
         o: ["Pelé", "Neymar Jr", "Ronaldo il Fenomeno"],
         a: 1
     },
@@ -1426,13 +1422,19 @@ const QUIZ_QUESTIONS = [
 ];
 
 let activeQuestionIndex = 0;
+let quizCloseTimer = 0;
 
 function showQuizModal() {
     const modal = document.getElementById('quiz-modal');
     if (!modal) return;
 
     // Pick a random question
-    activeQuestionIndex = Math.floor(Math.random() * QUIZ_QUESTIONS.length);
+    clearTimeout(quizCloseTimer);
+    // Mai due volte di fila la stessa domanda
+    activeQuestionIndex = (activeQuestionIndex + 1 + Math.floor(Math.random() * (QUIZ_QUESTIONS.length - 1))) % QUIZ_QUESTIONS.length;
+    document.querySelector('.quiz-intro').innerText = isDiscountApplied
+        ? 'Il tuo sconto del 10% è già attivo: questa volta si gioca per divertimento!'
+        : 'Rispondi correttamente alla domanda sulla Seleção per avere il 10% di sconto sulle maglie del prossimo ordine!';
     const questionData = QUIZ_QUESTIONS[activeQuestionIndex];
 
     const qText = document.getElementById('quiz-question');
@@ -1470,21 +1472,15 @@ function handleQuizAnswer(selectedIndex, clickedBtn) {
     if (selectedIndex === questionData.a) {
         clickedBtn.classList.add('correct');
         if (qResult) {
-            qResult.innerText = "ESATTO! Sconto del 10% applicato sulle maglie!";
+            qResult.innerText = isDiscountApplied ? "ESATTO! Il tuo sconto è già attivo." : "ESATTO! Hai il 10% di sconto sulle maglie del prossimo ordine!";
             qResult.className = "quiz-result success";
         }
         
-        isDiscountApplied = true;
-        localStorage.setItem('brazil_discount_10', 'true');
-
-        // Update details panel price
-        updateJerseyDetailsPanel(currentSlide);
+        setDiscount(true);
 
         hidePaper(20);
 
-        setTimeout(() => {
-            closeQuizModal();
-        }, 2200);
+        quizCloseTimer = setTimeout(closeQuizModal, 2200);
     } else {
         clickedBtn.classList.add('incorrect');
         if (qResult) {
@@ -1492,11 +1488,22 @@ function handleQuizAnswer(selectedIndex, clickedBtn) {
             qResult.className = "quiz-result error";
         }
 
-        setTimeout(() => {
+        hidePaper(6);
+        quizCloseTimer = setTimeout(() => {
             closeQuizModal();
             hidePaper(6); // il prossimo arriva presto
         }, 2000);
     }
+}
+
+// Accende o spegne lo sconto e aggiorna tutti i prezzi in vista
+function setDiscount(on) {
+    isDiscountApplied = on;
+    if (on) localStorage.setItem('brazil_discount_10', 'true');
+    else localStorage.removeItem('brazil_discount_10');
+    updateJerseyDetailsPanel(currentSlide);
+    updateStoryCta(currentSlide);
+    renderCart();
 }
 
 function closeQuizModal() {
@@ -1530,13 +1537,20 @@ let cart = [];
 // Quadro della stanza segreta: pochi pezzi e niente sconto del quiz
 const PAINTING_PRODUCT = { id: 'quadro', name: 'Quadro Brazil Legends', price: 50000, pieces: 10 };
 
+// Miniature dei prodotti, ricavate dai modelli 3D
+const PRODUCT_ICONS = { 1: 'maglie/icona_pele.webp?v=1', 2: 'maglie/icona_ronaldo.webp?v=1', 3: 'maglie/icona_neymar.webp?v=1', quadro: 'stanze/icona_quadro.webp?v=1' };
+const MAX_JERSEYS = 20; // pezzi al massimo per ogni maglia e taglia
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+const parseEuro = text => parseFloat(text.replace('€', '').replace(',', '.'));
+const discounted = price => Math.round(price * 90) / 100; // -10%, arrotondato al centesimo
+
 const formatEuro = value => '€' + value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
 
 // Subtotale, sconto del quiz (solo sulle maglie) e totale
 function cartTotals() {
-    const sum = items => items.reduce((total, item) => total + item.price * item.quantity, 0);
-    const subtotal = sum(cart);
-    const discount = isDiscountApplied ? sum(cart.filter(item => item.id !== PAINTING_PRODUCT.id)) * 0.10 : 0;
+    const sum = (items, value) => Math.round(items.reduce((total, item) => total + value(item) * item.quantity, 0) * 100) / 100;
+    const subtotal = sum(cart, item => item.price);
+    const discount = isDiscountApplied ? sum(cart.filter(item => item.id !== PAINTING_PRODUCT.id), item => item.price - discounted(item.price)) : 0;
     return { subtotal, discount, total: subtotal - discount };
 }
 
@@ -1555,14 +1569,17 @@ let selectedSize = 'M'; // Default selected size
 let currentCheckoutStep = 1;
 
 function initCart() {
-    const storedCart = localStorage.getItem('brazil_cart');
-    if (storedCart) {
-        try {
-            cart = JSON.parse(storedCart);
-        } catch (e) {
-            cart = [];
-        }
-    }
+    let stored = [];
+    try { stored = JSON.parse(localStorage.getItem('brazil_cart')) || []; } catch (e) { /* dati salvati illeggibili: si riparte da vuoto */ }
+    // Nomi e prezzi arrivano sempre dal listino: dal salvataggio si prendono solo prodotto, taglia e quantità
+    cart = (Array.isArray(stored) ? stored : []).map(item => {
+        const quantity = Math.floor(item && item.quantity);
+        if (!(quantity > 0)) return null;
+        if (item.id === PAINTING_PRODUCT.id) return { id: item.id, name: PAINTING_PRODUCT.name, price: PAINTING_PRODUCT.price, quantity: Math.min(quantity, PAINTING_PRODUCT.pieces) };
+        const data = JERSEY_DETAILS_DATA[item.jerseyId];
+        if (!data || !['S', 'M', 'L', 'XL'].includes(item.size)) return null;
+        return { id: `${item.jerseyId}_${item.size}`, jerseyId: item.jerseyId, name: data.title, size: item.size, price: parseEuro(data.price), quantity: Math.min(quantity, MAX_JERSEYS) };
+    }).filter(Boolean);
     updateCartBadge();
     setupCartAndCheckoutListeners();
 }
@@ -1578,13 +1595,6 @@ function setupSizeSelector() {
     });
 }
 
-// Miniatura della maglia per il carrello, disegnata al volo
-function jerseyThumbnail(jerseyId) {
-    const number = jerseyId === 2 ? 9 : 10;
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M32 14L8 28l8 22 12-5v43h44V45l12 5 8-22-24-14c-5 8-31 8-36 0z' fill='#f7d417' stroke='#0b7a3b' stroke-width='3' stroke-linejoin='round'/><text x='50' y='68' font-family='Arial' font-weight='bold' font-size='32' text-anchor='middle' fill='#0b7a3b'>${number}</text></svg>`;
-    return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27');
-}
-
 function handleBuyButtonClick() {
     // Determine which jersey is selected.
     const jerseyId = currentSlide; 
@@ -1595,14 +1605,14 @@ function handleBuyButtonClick() {
     
     const existingItem = cart.find(item => item.id === cartItemId);
     if (existingItem) {
-        existingItem.quantity += 1;
+        existingItem.quantity = Math.min(existingItem.quantity + 1, MAX_JERSEYS);
     } else {
         cart.push({
             id: cartItemId,
             jerseyId: jerseyId,
             name: jerseyData.title,
             size: selectedSize,
-            price: parseFloat(jerseyData.price.replace('€', '').replace(',', '.')),
+            price: parseEuro(jerseyData.price),
             quantity: 1
         });
     }
@@ -1628,6 +1638,7 @@ function updateCartBadge() {
     const badge = document.getElementById('cart-badge');
     if (badge) {
         const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+        document.getElementById('cart-floating-btn').setAttribute('aria-label', `Carrello, ${totalItems} ${totalItems === 1 ? 'articolo' : 'articoli'}`);
         badge.innerText = totalItems;
         if (totalItems > 0) {
             badge.style.display = 'flex';
@@ -1642,10 +1653,14 @@ function toggleCartDrawer(show) {
     if (!panel) return;
     
     if (show) {
+        if (currentCheckoutStep === 4) goToStep(1); // dopo un ordine si riparte dal carrello
         panel.classList.add('visible');
+        document.body.classList.add('cart-open');
         renderCart();
     } else {
+        if (panel.contains(document.activeElement)) document.getElementById('cart-floating-btn').focus({ preventScroll: true });
         panel.classList.remove('visible');
+        document.body.classList.remove('cart-open');
     }
 }
 
@@ -1659,7 +1674,7 @@ function renderCart() {
     if (cart.length === 0) {
         cartList.innerHTML = `
             <div class="empty-cart-message">
-                <div class="empty-cart-icon">🛒</div>
+                <div class="empty-cart-icon">${icon('empty')}</div>
                 <div class="empty-cart-text">Il tuo carrello è vuoto</div>
             </div>
         `;
@@ -1671,33 +1686,41 @@ function renderCart() {
     totalsBox.style.display = 'flex';
     checkoutNextBtn.style.display = 'flex';
     
+    // La lista si ricrea a ogni modifica: chi usa la tastiera resta sullo stesso pulsante
+    const focused = document.activeElement && cartList.contains(document.activeElement) ? document.activeElement.dataset : null;
     cartList.innerHTML = '';
     
     cart.forEach(item => {
         const isPainting = item.id === PAINTING_PRODUCT.id;
-        const itemEl = document.createElement('div');
+        const itemEl = document.createElement('div'), limit = isPainting ? PAINTING_PRODUCT.pieces : MAX_JERSEYS;
+        const button = (action, className, label, name, disabled) => `<button type="button" class="${className}" data-action="${action}" data-id="${item.id}" aria-label="${label}: ${item.name}" ${disabled ? 'disabled' : ''}>${icon(name)}</button>`;
         itemEl.className = 'cart-item';
         itemEl.innerHTML = `
-            <img class="cart-item-img" src="${isPainting ? 'stanze/quadro.webp?v=1' : jerseyThumbnail(item.jerseyId)}" alt="${item.name}">
+            <img class="cart-item-img ${isPainting ? 'painting' : ''}" src="${PRODUCT_ICONS[isPainting ? 'quadro' : item.jerseyId]}" alt="" width="84" height="84">
             <div class="cart-item-details">
                 <span class="cart-item-name">${item.name}</span>
                 <div class="cart-item-meta">
-                    <span>${isPainting ? `Edizione limitata, ${PAINTING_PRODUCT.pieces} pezzi` : `Taglia: ${item.size}`}</span>
-                    <span>Prezzo: ${formatEuro(item.price)}</span>
+                    <span>${isPainting ? `Edizione limitata, ${PAINTING_PRODUCT.pieces} pezzi` : `Taglia ${item.size}`}</span>
+                    ${item.quantity > 1 ? `<span>${formatEuro(item.price)} l'uno</span>` : ''}
                 </div>
                 <div class="cart-item-price-qty">
                     <div class="qty-selector">
-                        <button class="qty-btn" onclick="adjustItemQty('${item.id}', -1)">-</button>
+                        ${button('less', 'qty-btn', 'Togli un pezzo', 'minus', item.quantity <= 1)}
                         <span class="qty-val">${item.quantity}</span>
-                        <button class="qty-btn" onclick="adjustItemQty('${item.id}', 1)" ${isPainting && item.quantity >= PAINTING_PRODUCT.pieces ? 'disabled' : ''}>+</button>
+                        ${button('more', 'qty-btn', 'Aggiungi un pezzo', 'plus', item.quantity >= limit)}
                     </div>
-                    <span class="price-value" style="font-size: 14px;">${formatEuro(item.price * item.quantity)}</span>
+                    <span class="cart-item-total">${formatEuro(item.price * item.quantity)}</span>
                 </div>
             </div>
-            <button type="button" class="cart-item-remove" aria-label="Rimuovi dal carrello" onclick="removeCartItem('${item.id}')">&times;</button>
+            ${button('remove', 'cart-item-remove', 'Rimuovi dal carrello', 'trash')}
         `;
         cartList.appendChild(itemEl);
     });
+    if (focused) {
+        const again = [...cartList.querySelectorAll('button:not(:disabled)')];
+        const next = again.find(b => b.dataset.id === focused.id && b.dataset.action === focused.action) || again.find(b => b.dataset.id === focused.id) || again[0];
+        if (next) next.focus({ preventScroll: true });
+    }
     
     const { subtotal, discount, total } = cartTotals();
     
@@ -1708,7 +1731,7 @@ function renderCart() {
         </div>
         ${discount > 0 ? `
             <div class="totals-row discounted-row">
-                <span>Sconto Quiz (-10%)</span>
+                <span>${icon('tag')}Sconto quiz (-10%)</span>
                 <span>-${formatEuro(discount)}</span>
             </div>
         ` : ''}
@@ -1719,26 +1742,16 @@ function renderCart() {
     `;
 }
 
-window.adjustItemQty = function(itemId, delta) {
+function changeCartItem(itemId, action) {
     const item = cart.find(i => i.id === itemId);
     if (!item) return;
-    
-    item.quantity += delta;
-    if (itemId === PAINTING_PRODUCT.id) item.quantity = Math.min(item.quantity, PAINTING_PRODUCT.pieces);
-    if (item.quantity <= 0) {
-        cart = cart.filter(i => i.id !== itemId);
-    }
+    const limit = itemId === PAINTING_PRODUCT.id ? PAINTING_PRODUCT.pieces : MAX_JERSEYS;
+    if (action === 'remove') cart = cart.filter(i => i !== item);
+    else item.quantity = Math.max(1, Math.min(limit, item.quantity + (action === 'more' ? 1 : -1)));
     saveCart();
     updateCartBadge();
     renderCart();
-};
-
-window.removeCartItem = function(itemId) {
-    cart = cart.filter(i => i.id !== itemId);
-    saveCart();
-    updateCartBadge();
-    renderCart();
-};
+}
 
 function goToStep(step) {
     currentCheckoutStep = step;
@@ -1757,7 +1770,7 @@ function goToStep(step) {
         }
         
         if (line) {
-            if (i < step) {
+            if (i <= step) {
                 line.classList.add('active');
             } else {
                 line.classList.remove('active');
@@ -1781,7 +1794,9 @@ function goToStep(step) {
         scrollContainer.scrollTop = 0;
     }
     
+    document.getElementById('cart-checkout-panel').classList.toggle('order-done', step === 4); // più piccolo: si vedono i coriandoli
     if (step === 3) {
+        prepareCreditCard();
         populatePaymentSummary();
     }
 }
@@ -1814,63 +1829,51 @@ function populatePaymentSummary() {
     `;
 }
 
-function validateShippingForm() {
-    const name = document.getElementById('shipping-name');
-    const email = document.getElementById('shipping-email');
-    const phone = document.getElementById('shipping-phone');
-    const address = document.getElementById('shipping-address');
-    const city = document.getElementById('shipping-city');
-    const cap = document.getElementById('shipping-cap');
-    const prov = document.getElementById('shipping-prov');
-    
-    let isValid = true;
-    
-    function checkField(el, condition) {
-        if (!el) return;
-        if (condition) {
-            el.classList.remove('invalid');
-        } else {
-            el.classList.add('invalid');
-            isValid = false;
+// Controlla i campi [id, valido, messaggio]: segna quelli sbagliati e porta il cursore sul primo
+function checkFields(fields) {
+    let first = null;
+    fields.forEach(([id, valid, message]) => {
+        const input = document.getElementById(id), group = input.closest('.form-group');
+        let note = group.querySelector('.field-error');
+        if (!note) {
+            note = Object.assign(document.createElement('small'), { className: 'field-error', id: `${id}-errore` });
+            group.append(note);
+            input.setAttribute('aria-describedby', note.id);
+            input.addEventListener('input', () => { input.classList.remove('invalid'); input.removeAttribute('aria-invalid'); note.innerText = ''; });
         }
-    }
-    
-    checkField(name, name && name.value.trim().length > 2);
-    checkField(email, email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()));
-    checkField(phone, phone && phone.value.trim().length >= 8);
-    checkField(address, address && address.value.trim().length > 4);
-    checkField(city, city && city.value.trim().length > 1);
-    checkField(cap, cap && /^[0-9]{5}$/.test(cap.value.trim()));
-    checkField(prov, prov && /^[a-zA-Z]{2}$/.test(prov.value.trim()));
-    
-    return isValid;
+        input.classList.toggle('invalid', !valid);
+        input.setAttribute('aria-invalid', !valid);
+        note.innerText = valid ? '' : message;
+        if (!valid && !first) first = input;
+    });
+    if (first) first.focus();
+    return !first;
+}
+
+const fieldText = id => document.getElementById(id).value.trim();
+
+function validateShippingForm() {
+    const phone = fieldText('shipping-phone');
+    return checkFields([
+        ['shipping-name', fieldText('shipping-name').length > 2, 'Scrivi nome e cognome'],
+        ['shipping-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fieldText('shipping-email')), 'Email non valida'],
+        ['shipping-phone', /^\+?[\d\s.()/-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 8, 'Numero non valido'],
+        ['shipping-address', fieldText('shipping-address').length > 4, 'Scrivi via e numero'],
+        ['shipping-city', fieldText('shipping-city').length > 1, 'Scrivi la città'],
+        ['shipping-cap', /^[0-9]{5}$/.test(fieldText('shipping-cap')), '5 cifre'],
+        ['shipping-prov', /^[a-zA-Z]{2}$/.test(fieldText('shipping-prov')), '2 lettere']
+    ]);
 }
 
 function validatePaymentForm() {
-    const holder = document.getElementById('payment-holder');
-    const cardNum = document.getElementById('payment-card-num');
-    const expiry = document.getElementById('payment-expiry');
-    const cvv = document.getElementById('payment-cvv');
-    
-    let isValid = true;
-    
-    function checkField(el, condition) {
-        if (!el) return;
-        if (condition) {
-            el.classList.remove('invalid');
-        } else {
-            el.classList.add('invalid');
-            isValid = false;
-        }
-    }
-    
-    checkField(holder, holder && holder.value.trim().length > 3);
-    const rawCardNum = cardNum ? cardNum.value.replace(/\s/g, '') : '';
-    checkField(cardNum, cardNum && /^[0-9]{16}$/.test(rawCardNum));
-    checkField(expiry, expiry && /^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(expiry.value.trim()));
-    checkField(cvv, cvv && /^[0-9]{3}$/.test(cvv.value.trim()));
-    
-    return isValid;
+    const expiry = fieldText('payment-expiry').match(/^(0[1-9]|1[0-2])\/([0-9]{2})$/), now = new Date();
+    const expired = expiry && (2000 + +expiry[2]) * 12 + +expiry[1] < now.getFullYear() * 12 + now.getMonth() + 1;
+    return checkFields([
+        ['payment-holder', fieldText('payment-holder').length > 3, 'Scrivi il nome sulla carta'],
+        ['payment-card-num', /^[0-9]{16}$/.test(fieldText('payment-card-num').replace(/\s/g, '')), 'Servono 16 cifre'],
+        ['payment-expiry', !!expiry && !expired, expired ? 'Carta scaduta' : 'Formato MM/AA'],
+        ['payment-cvv', /^[0-9]{3}$/.test(fieldText('payment-cvv')), 'Servono 3 cifre']
+    ]);
 }
 
 function setupCreditCardInteractions() {
@@ -1885,7 +1888,6 @@ function setupCreditCardInteractions() {
     const cardHolderDisplay = document.getElementById('card-holder-display');
     const cardExpiryDisplay = document.getElementById('card-expiry-display');
     const cardCvvDisplay = document.getElementById('card-cvv-display');
-    const cardLogoVisual = document.getElementById('card-logo-visual');
     
     if (!cardVisual) return;
     
@@ -1914,40 +1916,16 @@ function setupCreditCardInteractions() {
             let val = e.target.value.replace(/[^0-9]/g, '');
             if (val.length > 16) val = val.substring(0, 16);
             
-            if (val.startsWith('4')) {
-                if (cardLogoVisual) cardLogoVisual.innerText = 'VISA';
-            } else if (val.startsWith('5')) {
-                if (cardLogoVisual) cardLogoVisual.innerText = 'MASTERCARD';
-            } else {
-                if (cardLogoVisual) cardLogoVisual.innerText = 'VISA';
-            }
-            
             let formatted = val.match(/.{1,4}/g);
             e.target.value = formatted ? formatted.join(' ') : '';
             
-            let displayVal = e.target.value;
-            let dotsCount = 16 - val.length;
-            let displayDots = '';
-            for (let i = 0; i < dotsCount; i++) {
-                if (i > 0 && i % 4 === 0) displayDots += ' ';
-                displayDots += '•';
-            }
-            
-            if (val.length > 0 && dotsCount > 0) {
-                const spaceOffset = (Math.ceil(val.length / 4) * 4) - val.length;
-                if (spaceOffset === 0 && dotsCount > 0) {
-                    displayVal += ' ';
-                }
-            }
-            
-            if (cardNumDisplay) cardNumDisplay.innerText = displayVal + displayDots;
+            if (cardNumDisplay) cardNumDisplay.innerText = val.padEnd(16, '•').match(/.{4}/g).join(' ');
         });
     }
     
     if (cardHolderInput) {
         cardHolderInput.addEventListener('input', (e) => {
-            let val = e.target.value.toUpperCase();
-            e.target.value = val;
+            const val = e.target.value.toUpperCase(); // nel campo le maiuscole le mostra lo stile
             if (cardHolderDisplay) {
                 cardHolderDisplay.innerText = val.trim() === '' ? 'MARIO ROSSI' : val;
             }
@@ -1959,7 +1937,9 @@ function setupCreditCardInteractions() {
             let val = e.target.value.replace(/[^0-9]/g, '');
             if (val.length > 4) val = val.substring(0, 4);
             
-            if (val.length >= 2) {
+            // Cancellando non si rimette la barra, altrimenti non si torna più indietro
+            const deleting = (e.inputType || '').startsWith('delete');
+            if (val.length > 2 || (val.length === 2 && !deleting)) {
                 e.target.value = val.substring(0, 2) + '/' + val.substring(2);
             } else {
                 e.target.value = val;
@@ -2009,34 +1989,31 @@ function submitOrder() {
         `;
     }
     
-    triggerConfettiEffect();
-    
+    // I dati della carta non restano nella pagina
+    const paymentForm = document.getElementById('payment-form');
+    paymentForm.reset();
+    paymentForm.querySelectorAll('input').forEach(input => input.dispatchEvent(new Event('input')));
+
     cart = [];
     saveCart();
     updateCartBadge();
+    setDiscount(false); // vale per un solo ordine: poi si rigioca
     
     goToStep(4);
+    celebrateOrder();
 }
 
-function triggerConfettiEffect() {
-    const panel = document.getElementById('cart-checkout-panel');
-    if (!panel) return;
-    
-    const colors = ['#009B3A', '#FFDF00', '#00220a', '#ffffff', '#00501d'];
-    
-    for (let i = 0; i < 40; i++) {
-        const piece = document.createElement('div');
-        piece.className = 'confetti-piece';
-        piece.style.left = Math.random() * 90 + 5 + '%';
-        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
-        piece.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
-        piece.style.animationDelay = (Math.random() * 0.5) + 's';
-        panel.appendChild(piece);
-        
-        setTimeout(() => {
-            piece.remove();
-        }, 3500);
+// La festa è nella favela: se si è altrove prima ci si torna, con la conferma sempre in vista
+async function celebrateOrder() {
+    if (secretRoom.inside) {
+        await leaveSecretRoom();
+        toggleCartDrawer(true);
+        goToStep(4);
+    } else if (currentSlide !== 0) {
+        triggerMenuClick(0);
+        if (cameraFlight) await cameraFlight;
     }
+    if (currentSlide === 0) launchConfetti();
 }
 
 function setupCartAndCheckoutListeners() {
@@ -2052,6 +2029,10 @@ function setupCartAndCheckoutListeners() {
     }
     
     const closeBtn = document.getElementById('cart-close-btn');
+    document.getElementById('cart-items-list').addEventListener('click', e => {
+        const button = e.target.closest('button[data-action]');
+        if (button) changeCartItem(button.dataset.id, button.dataset.action);
+    });
     if (closeBtn) {
         closeBtn.addEventListener('click', () => {
             toggleCartDrawer(false);
@@ -2112,5 +2093,14 @@ function setupCartAndCheckoutListeners() {
         });
     }
     
+    // Invio dentro un campo vale come il pulsante per proseguire
+    [['shipping-form', toPaymentBtn], ['payment-form', placeOrderBtn]].forEach(([id, button]) => {
+        document.getElementById(id).addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            button.click();
+        });
+    });
+
     setupCreditCardInteractions();
 }

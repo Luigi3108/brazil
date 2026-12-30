@@ -30,9 +30,9 @@ function createInteriorMesh(data) {
     const geo = new THREE.BufferGeometry();
     [['position', 3], ['normal', 3], ['roomPos', 2], ['roomSize', 2], ['roomSide', 3], ['roomKind', 1]].forEach(([name, size]) => geo.setAttribute(name, new THREE.Float32BufferAttribute(data[name], size)));
     const loader = new THREE.TextureLoader();
-    const rooms = loader.load('textures/interni.webp?v=4');
+    const rooms = loader.load('textures/interni.webp?v=7');
     rooms.anisotropy = 4;
-    const depth = loader.load('textures/interni_profondita.png?v=3');
+    const depth = loader.load('textures/interni_profondita.png?v=6');
     depth.generateMipmaps = false;
     depth.minFilter = THREE.LinearFilter;
     const material = new THREE.ShaderMaterial({

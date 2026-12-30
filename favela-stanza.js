@@ -1,5 +1,5 @@
-// La stanza del quadro: luccichio sulla finestra, ingresso al clic, visita e uscita.
-// La stanza è un modello con le luci già calcolate (stanze/stanza_quadro.glb), quindi pesa pochissimo.
+// La stanza del tesoro: luccichio sulla finestra, ingresso al clic, quadro nascosto nell'armadio e uscita.
+// La stanza è un modello con le luci già calcolate (stanze/stanza_quadro.glb.gz), quindi pesa pochissimo.
 
 const secretRoom = {
     busy: false,      // si sta entrando o uscendo
@@ -7,11 +7,18 @@ const secretRoom = {
     scene: null, camera: null, painting: null, loading: null, sparkles: null,
     x: 0, y: 0, goalX: 0, goalY: 0,  // spostamento della camera, da -1 a 1
     near: 0, goalNear: 0,
+    found: false, open: 0, doors: null, glow: null, // il quadro è chiuso nell'armadio finché non lo si scopre
     drag: null, saved: null, passing: false
 };
 const ROOM_START = new THREE.Vector3(-0.15, 1.5, -0.45);
 const ROOM_REACH = { x: 0.7, y: 0.28, yaw: 0.2, pitch: 0.07 }; // metri di spostamento e lieve rotazione: mai un giro completo
-const ROOM_PAINTING = { x: 0.5, y: 1.88, z: -3.505, w: 1.22, h: 1.482 };
+const ROOM_PAINTING = { x: 1.45, y: 1.22, z: -3.495, w: 1.10, h: 1.336 };
+const ROOM_WARDROBE = { x: 1.45, front: -3.04, bottom: 0.115, height: 2.065, swing: 1.95 }; // ante chiuse e apertura in radianti
+const ROOM_HINTS = {
+    seek: 'In questa stanza è nascosto un tesoro. Riesci a trovarlo?',
+    help: 'Indizio: guarda dove filtra un filo di luce',
+    found: 'L’hai trovato! Clicca il quadro per avvicinarti'
+};
 
 // Scintille a stella che si accendono e si spengono
 function createSparkles(points, size, color) {
@@ -55,8 +62,8 @@ function addSecretWindow(model) {
 }
 
 function addDoor(model) {
-    new THREE.GLTFLoader().load('stanze/porta.glb?v=1', gltf => {
-        const map = new THREE.TextureLoader().load('stanze/porta.jpg?v=1');
+    loadModel('stanze/porta.glb.gz?v=2').then(gltf => {
+        const map = new THREE.TextureLoader().load('stanze/porta.webp?v=2');
         map.flipY = false;
         map.anisotropy = 8;
         gltf.scene.traverse(child => {
@@ -68,7 +75,7 @@ function addDoor(model) {
         gltf.scene.scale.set(METER, METER, METER);
         gltf.scene.position.set(-2.161, -2.866, -4.63);
         model.add(gltf.scene);
-    }, undefined, error => console.error('Porta non caricata:', error));
+    }).catch(error => console.error('Porta non caricata:', error));
 }
 
 // Vero se il raggio colpisce il vetro della finestra segreta (solo dalle viste da cui si vede)
@@ -81,32 +88,84 @@ function isRayOnSecretWindow(ray) {
     return u > -margin && u < 1 + margin && v > -margin && v < 1 + margin;
 }
 
+// A ogni visita il quadro torna nascosto
+function resetWardrobe() {
+    const s = secretRoom;
+    s.found = false;
+    s.open = 0;
+    s.painting.visible = s.shine.visible = false;
+    s.glow.visible = true;
+    document.body.classList.remove('room-found');
+    roomElement('.room-hint').innerText = ROOM_HINTS.seek;
+}
+
+// Clic sull'armadio: le ante si aprono e compare il quadro con la scheda per comprarlo
+function openWardrobe() {
+    const s = secretRoom;
+    if (s.found) return;
+    s.found = true;
+    s.painting.visible = true;
+    s.glow.visible = false;
+    s.goalNear = 0.45;
+    const visit = s.visit, calm = reducedMotionQuery.matches;
+    gsap.to(s, {
+        open: 1, duration: calm ? 0.01 : 1.7, ease: 'power2.inOut',
+        onComplete: () => {
+            if (s.visit !== visit || !s.inside) return;
+            s.shine.visible = true;
+            document.body.classList.add('room-found');
+            roomElement('.room-hint').innerText = ROOM_HINTS.found;
+        }
+    });
+}
+
 // Carica la stanza solo quando serve, per non rallentare l'avvio del sito
 function loadSecretRoom() {
     if (secretRoom.loading) return secretRoom.loading;
     const small = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 4096;
     const texture = url => new Promise((resolve, reject) => new THREE.TextureLoader().load(url, resolve, undefined, reject));
     secretRoom.loading = Promise.all([
-        new Promise((resolve, reject) => new THREE.GLTFLoader().load('stanze/stanza_quadro.glb?v=2', resolve, undefined, reject)),
-        texture(`stanze/stanza_quadro${small ? '_2k' : ''}.webp?v=2`),
+        loadModel('stanze/stanza_quadro.glb.gz?v=8'),
+        texture(`stanze/stanza_quadro${small ? '_2k' : ''}.webp?v=7`),
         texture('stanze/quadro.webp?v=1')
     ]).then(([gltf, light, picture]) => {
         const room = new THREE.Scene(), P = ROOM_PAINTING;
         room.background = new THREE.Color(0x0b0a08);
         light.flipY = false;
         light.anisotropy = picture.anisotropy = 8;
-        gltf.scene.traverse(child => {
-            if (child.isMesh) child.material = new THREE.MeshBasicMaterial({ map: light, color: new THREE.Color(1.22, 1.15, 1.02), toneMapped: false, side: THREE.DoubleSide });
-        });
+        const surface = new THREE.MeshBasicMaterial({ map: light, color: new THREE.Color(1.16, 1.13, 1.08), toneMapped: false, side: THREE.DoubleSide });
+        gltf.scene.traverse(child => { if (child.isMesh) child.material = surface; });
+        secretRoom.doors = ['anta_s', 'anta_d'].map(name => gltf.scene.getObjectByName(name));
         const painting = new THREE.Mesh(new THREE.PlaneGeometry(P.w, P.h), new THREE.MeshBasicMaterial({ map: picture, toneMapped: false }));
         painting.position.set(P.x, P.y, P.z);
         const rnd = sceneryRandom(8);
         const glints = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(P.x + (rnd() - 0.5) * P.w, P.y + (i % 2 ? 0.5 : -0.5) * P.h * (0.9 + rnd() * 0.12), P.z + 0.03));
-        room.add(gltf.scene, painting, createSparkles(glints, 0.16, 0xffe2a0));
+        const shine = createSparkles(glints, 0.16, 0xffe2a0);
+        // Indizio: un filo di luce e qualche scintilla fra le due ante
+        const W = ROOM_WARDROBE, glow = new THREE.Group();
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.16, W.height), new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+            uniforms: { time: timeUniform },
+            vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `
+                uniform float time; varying vec2 vUv;
+                void main() {
+                    float d = abs(vUv.x - 0.5) * 2.0;
+                    float ends = smoothstep(0.0, 0.06, vUv.y) * smoothstep(1.0, 0.94, vUv.y);
+                    float pulse = 0.55 + 0.45 * sin(time * 1.7) * sin(time * 0.6);
+                    gl_FragColor = vec4(vec3(1.0, 0.78, 0.36) * (exp(-d * d * 900.0) * 0.9 + exp(-d * 6.0) * 0.16 * pulse) * ends, 1.0);
+                }`
+        }));
+        beam.position.set(W.x, W.bottom + W.height / 2, W.front + 0.004);
+        glow.add(beam, createSparkles(Array.from({ length: 4 }, (_, i) => new THREE.Vector3(W.x + (rnd() - 0.5) * 0.02, W.bottom + (0.15 + i * 0.23) * W.height, W.front + 0.03)), 0.11, 0xffe2a0));
+        room.add(gltf.scene, painting, shine, glow);
+        secretRoom.shine = shine;
+        secretRoom.glow = glow;
         secretRoom.painting = painting;
         secretRoom.camera = new THREE.PerspectiveCamera(56, 1, 0.05, 30);
         secretRoom.camera.rotation.order = 'YXZ';
         secretRoom.scene = room;
+        resetWardrobe();
         // Prepara tutto in anticipo, così entrando non ci sono scatti
         renderer.compile(room, secretRoom.camera);
         renderer.initTexture(light);
@@ -123,14 +182,14 @@ function roomElement(selector) {
         document.body.insertAdjacentHTML('beforeend', `
             <div id="room-ui">
                 <div class="room-fade"></div>
-                <button type="button" class="room-exit" aria-label="Esci dalla stanza">← Esci dalla stanza</button>
+                <button type="button" class="room-exit" aria-label="Esci dalla stanza">${icon('exit')}Esci dalla stanza</button>
                 <div class="room-buy-card">
                     <span class="room-buy-tag">Edizione limitata · ${PAINTING_PRODUCT.pieces} pezzi</span>
                     <strong>${PAINTING_PRODUCT.name}</strong>
                     <button type="button" class="room-buy"><span>Acquista il quadro</span><b>${formatEuro(PAINTING_PRODUCT.price)}</b></button>
                     <p class="room-buy-note" role="status"></p>
                 </div>
-                <p class="room-hint">Muoviti per guardare la stanza · clicca il quadro per avvicinarti</p>
+                <p class="room-hint" role="status"></p>
             </div>`);
     }
     return document.querySelector('#room-ui ' + selector);
@@ -172,6 +231,12 @@ async function enterSecretRoom() {
     if (await ready) {
         s.x = s.y = s.goalX = s.goalY = 0;
         roomElement('.room-buy-note').innerText = '';
+        gsap.killTweensOf(s, 'open');
+        resetWardrobe();
+        const visit = s.visit = (s.visit || 0) + 1;
+        setTimeout(() => { // chi non lo trova riceve un aiuto
+            if (s.inside && s.visit === visit && !s.found) roomElement('.room-hint').innerText = ROOM_HINTS.help;
+        }, 14000);
         s.near = calm ? 0 : -0.22; // si entra con un ultimo passo in avanti
         s.goalNear = 0;
         s.inside = true;
@@ -227,10 +292,11 @@ async function leaveSecretRoom() {
     s.busy = false;
 }
 
-function isOnPainting(e) {
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2), secretRoom.camera);
-    return ray.intersectObject(secretRoom.painting).length > 0;
+// Cosa c'è sotto il puntatore: le ante chiuse, poi il quadro
+function isOnTreasure(e) {
+    const s = secretRoom, ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2), s.camera);
+    return ray.intersectObjects(s.found ? [s.painting] : s.doors, true).length > 0;
 }
 
 function renderSecretRoom(delta, time) {
@@ -239,6 +305,9 @@ function renderSecretRoom(delta, time) {
     s.x += (s.goalX - s.x) * slow;
     s.y += (s.goalY - s.y) * slow;
     s.near += (s.goalNear - s.near) * slow;
+
+    s.doors[0].rotation.y = -s.open * ROOM_WARDROBE.swing;
+    s.doors[1].rotation.y = s.open * ROOM_WARDROBE.swing;
 
     cam.aspect = window.innerWidth / window.innerHeight;
     cam.fov = cam.aspect < 1 ? 74 : 60;
@@ -272,6 +341,7 @@ function setupSecretRoomControls() {
         if (!s.busy) handler(e);
     }, Object.assign({ capture: true }, options));
 
+    const nearest = () => s.found ? 1 : 0.35; // prima di aprire l'armadio ci si avvicina solo un po'
     let wasDrag = false;
     on('pointerdown', e => { s.drag = { x: e.clientX, y: e.clientY, moved: 0 }; wasDrag = false; });
     on('pointermove', e => {
@@ -280,7 +350,7 @@ function setupSecretRoomControls() {
             s.goalX = limit(e.clientX / window.innerWidth * 2 - 1);
             s.goalY = limit(1 - e.clientY / window.innerHeight * 2);
             const overUI = e.target.closest && e.target.closest('button');
-            document.body.style.cursor = !overUI && isOnPainting(e) ? 'pointer' : 'default';
+            document.body.style.cursor = !overUI && isOnTreasure(e) ? 'pointer' : 'default';
         } else if (s.drag) {
             // Con il dito si trascina la stanza
             const dx = e.clientX - s.drag.x, dy = e.clientY - s.drag.y;
@@ -298,19 +368,23 @@ function setupSecretRoomControls() {
         if (button && button.matches('.room-exit')) return leaveSecretRoom();
         if (button && button.matches('.room-buy')) return buyPainting();
         if (isCartOpen()) return toggleCartDrawer(false);
-        if (wasDrag || button || !isOnPainting(e)) return;
+        if (wasDrag || button || !isOnTreasure(e)) return;
+        if (!s.found) return openWardrobe();
         s.goalNear = s.goalNear > 0.5 ? 0 : 1;
     });
     on('wheel', e => {
         e.preventDefault();
-        s.goalNear = THREE.MathUtils.clamp(s.goalNear - e.deltaY * 0.0012, 0, 1);
+        s.goalNear = THREE.MathUtils.clamp(s.goalNear - e.deltaY * 0.0012, 0, nearest());
     }, { passive: false });
     ['mousemove', 'touchstart', 'touchmove'].forEach(type => on(type, () => {}));
     on('keydown', e => {
         if (e.key === 'Escape') return isCartOpen() ? toggleCartDrawer(false) : leaveSecretRoom();
         if (e.key === 'ArrowLeft') s.goalX = limit(s.goalX - 0.35);
         else if (e.key === 'ArrowRight') s.goalX = limit(s.goalX + 0.35);
-        else if (e.key === 'ArrowUp') s.goalNear = Math.min(1, s.goalNear + 0.25);
+        else if (e.key === 'ArrowUp') { // da tastiera: arrivati davanti all'armadio, si apre
+            if (!s.found && s.goalNear >= nearest()) openWardrobe();
+            else s.goalNear = Math.min(nearest(), s.goalNear + 0.25);
+        }
         else if (e.key === 'ArrowDown') s.goalNear = Math.max(0, s.goalNear - 0.25);
     });
 }

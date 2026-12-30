@@ -18,6 +18,7 @@ const CLOTH_VERTEX = `
 uniform sampler2D clothMap;
 uniform vec2 clothSize;
 uniform vec2 clothTime;
+uniform float stiffNeck;    // 1 = colletto inamidato, che non fa pieghe
 uniform float wornAmount;   // 0 = appesa al filo, 1 = piena come indossata
 attribute vec3 worn;
 attribute vec3 wornNormal;
@@ -38,13 +39,14 @@ vec4 clothMove(vec2 p) {
     for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++)
         sum += clothNode(i + vec2(float(x) - 1.0, float(y) - 1.0)) * wx[x] * wy[y];
     // Increspature fini, più forti verso l'orlo
-    float free = smoothstep(0.05, 1.0, -p.y / clothSize.y);
+    float soft = 1.0 - stiffNeck * (1.0 - smoothstep(0.12, 0.20, length(p - vec2(0.0, -0.06))));
+    float free = soft * smoothstep(0.05, 1.0, -p.y / clothSize.y);
     sum.z += clothTime.y * free * (0.007 * sin(p.x * 17.0 + p.y * 6.0 - clothTime.x * 5.0) + 0.005 * sin(p.x * 9.0 - p.y * 13.0 + clothTime.x * 6.7));
     // Pieghe di tensione che si aprono a ventaglio dalle mollette
     for (int k = 0; k < 2; k++) {
         vec2 d = p - vec2(k == 0 ? ${CLOTH.pegs[0].toFixed(3)} : ${CLOTH.pegs[1].toFixed(3)}, 0.02);
         float r = length(d);
-        sum.z += 0.0055 * (1.0 - wornAmount) * smoothstep(0.03, 0.10, r) * (1.0 - smoothstep(0.12, 0.42, r)) * sin(atan(d.x, -d.y) * 13.0 + float(k) * 1.7);
+        sum.z += 0.0055 * soft * (1.0 - wornAmount) * smoothstep(0.03, 0.10, r) * (1.0 - smoothstep(0.12, 0.42, r)) * sin(atan(d.x, -d.y) * 13.0 + float(k) * 1.7);
     }
     return sum;
 }`;
@@ -107,7 +109,7 @@ function prepareWornShape(model) {
     });
 }
 
-function createJerseyCloth(model, seed) {
+function createJerseyCloth(model, seed, stiffCollar) {
     const { nx, ny } = CLOTH;
     const box = new THREE.Box3();
     const meshes = [];
@@ -169,8 +171,15 @@ function createJerseyCloth(model, seed) {
         clothMap: { value: map },
         clothSize: { value: new THREE.Vector2(width, height) },
         clothTime: { value: new THREE.Vector2(0, 0) },
-        wornAmount: { value: 0 }
+        wornAmount: { value: 0 },
+        stiffNeck: { value: stiffCollar ? 1 : 0 }
     };
+    // Con il colletto rigido i punti attorno al collo si muovono tutti insieme
+    cloth.neck = [];
+    if (stiffCollar) for (let k = 0; k < count; k++) {
+        const w = 1 - THREE.MathUtils.smoothstep(Math.hypot(rest[k * 3], rest[k * 3 + 1] + 0.06), 0.12, 0.2);
+        if (w > 0 && !pinned[k]) cloth.neck.push([k, w]);
+    }
     meshes.forEach(mesh => {
         bendMaterial(mesh.material, cloth.uniforms);
         if (mesh.material.map) mesh.material.map.anisotropy = 4;
@@ -178,7 +187,7 @@ function createJerseyCloth(model, seed) {
     cloth.mesh = meshes[0];
     cloth.pegs = createPegs(meshes[0]);
     // Parte già in movimento
-    for (let k = 0; k < 120; k++) stepCloth(cloth, k / 60 - 2, 1);
+    for (let k = 0; k < 70; k++) stepCloth(cloth, k / 60 - 1.2, 1);
     return cloth;
 }
 
@@ -283,6 +292,29 @@ function stepCloth(cloth, time, strength) {
             pos[a] += (rest[a] - pos[a]) * 0.05;
             pos[a + 1] += (rest[a + 1] - pos[a + 1]) * 0.05;
         }
+    }
+    if (cloth.neck.length) stiffenNeck(cloth);
+}
+
+// Il colletto non si piega: i punti attorno al collo seguono un unico movimento (spostamento e inclinazione)
+function stiffenNeck(cloth) {
+    const { pos, rest, neck } = cloth;
+    let sum = 0, mx = 0, my = 0, mz = 0, cy = 0, xx = 0, yy = 0, xz = 0, yz = 0;
+    for (const [k, w] of neck) {
+        const a = k * 3;
+        sum += w; mx += w * (pos[a] - rest[a]); my += w * (pos[a + 1] - rest[a + 1]); mz += w * pos[a + 2]; cy += w * rest[a + 1];
+    }
+    mx /= sum; my /= sum; mz /= sum; cy /= sum;
+    for (const [k, w] of neck) {
+        const a = k * 3, x = rest[a], y = rest[a + 1] - cy, z = pos[a + 2] - mz;
+        xx += w * x * x; yy += w * y * y; xz += w * x * z; yz += w * y * z;
+    }
+    const tiltX = xz / xx, tiltY = yz / yy, shortX = 1 / Math.sqrt(1 + tiltX * tiltX), shortY = 1 / Math.sqrt(1 + tiltY * tiltY);
+    for (const [k, w] of neck) {
+        const a = k * 3, x = rest[a] * shortX, y = (rest[a + 1] - cy) * shortY;
+        pos[a] += (x + mx - pos[a]) * w;
+        pos[a + 1] += (cy + y + my - pos[a + 1]) * w;
+        pos[a + 2] += (mz + tiltX * x + tiltY * y - pos[a + 2]) * w;
     }
 }
 

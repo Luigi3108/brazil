@@ -150,7 +150,7 @@ function pushBox(buf, f, x0, x1, y0, y1, z0, z1, color, tile, low = 0.8) {
         [[0, 0], [w, 0], [w, d], [0, d]], [color, color, color, color]);
 }
 
-// Finestra presa dall'atlante textures/finestre.jpg (fila in alto: 4 finestre complete)
+// Finestra presa dall'atlante textures/finestre.webp (fila in alto: 4 finestre complete)
 function pushWindow(buf, f, side, cx, cy, w, h, plane, cell) {
     const u0 = cell / 4 + 0.002, u1 = (cell + 1) / 4 - 0.002, c = [0.52, 0.52, 0.52];
     const p = side === 'front'

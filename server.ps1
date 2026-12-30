@@ -57,7 +57,7 @@ while ($listener.IsListening) {
             }
             
             # Add selective caching: cache static assets (.glb, images) to speed up reloads, keep code (.html, .css, .js) fresh
-            if ($ext -eq ".glb" -or $ext -eq ".png" -or $ext -eq ".jpg" -or $ext -eq ".jpeg" -or $ext -eq ".svg" -or $ext -eq ".webp") {
+            if ($ext -eq ".glb" -or $ext -eq ".png" -or $ext -eq ".jpg" -or $ext -eq ".jpeg" -or $ext -eq ".svg" -or $ext -eq ".webp" -or $ext -eq ".gz") {
                 $response.Headers.Add("Cache-Control", "public, max-age=86400") # Cache for 1 day
             } else {
                 $response.Headers.Add("Cache-Control", "no-cache, no-store, must-revalidate")

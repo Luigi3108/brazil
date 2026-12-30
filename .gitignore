@@ -6,6 +6,7 @@ Thumbs.db
 .idea/
 .claude/
 
-# Modello originale ad alta qualità: resta solo sul computer (sul sito va favela_web.glb)
+# Modello originale ad alta qualità: resta solo sul computer (sul sito va favela_web.glb.gz)
 fAVELASMOOTH.glb
+originali/
 *.zip

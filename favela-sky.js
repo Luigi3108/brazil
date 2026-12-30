@@ -1,7 +1,7 @@
 // Cielo animato e salita tra le nuvole.
-// textures/cielo.jpg      = cielo visto dalla favela (elevazione -4..60 gradi)
-// textures/cielo_alto.jpg = mare di nuvole visto dall'alto (elevazione -40..50 gradi)
-// textures/nuvole.png     = 4 nuvole singole, attraversate durante la salita
+// textures/cielo.webp     = cielo visto dalla favela (elevazione -4..60 gradi)
+// textures/cielo_alto.webp = mare di nuvole visto dall'alto (elevazione -40..50 gradi)
+// textures/nuvole.webp    = 4 nuvole singole, attraversate durante la salita
 
 const SKY_LIFT = 60;            // metri di salita della maglia
 const SKY_DRIFT = 0.0035;       // velocità del vento (radianti al secondo)
